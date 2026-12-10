@@ -7,4 +7,9 @@
     <Project Path="src/Sinyalio.EntityFrameworkCore/Sinyalio.EntityFrameworkCore.csproj" />
     <Project Path="src/Sinyalio.HttpApi/Sinyalio.HttpApi.csproj" />
   </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Sinyalio.TestBase/Sinyalio.TestBase.csproj" />
+    <Project Path="test/Sinyalio.Domain.Tests/Sinyalio.Domain.Tests.csproj" />
+    <Project Path="test/Sinyalio.Application.Tests/Sinyalio.Application.Tests.csproj" />
+  </Folder>
 </Solution>

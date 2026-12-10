@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Localization;
+using Shouldly;
+using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Localization;
+using Xunit;
+
+namespace Sinyalio.Permissions;
+
+public class PermissionTests : SinyalioApplicationTestBase
+{
+    /// <summary>Endpoints that are public on purpose: every method of these, and only these, is anonymous.</summary>
+    private static readonly HashSet<Type> PublicEndpointTypes = [];
+
+    private static IReadOnlyList<Type> GetEndpointTypes()
+    {
+        return typeof(SinyalioAppService).Assembly.GetTypes()
+            .Where(t => t.IsSubclassOf(typeof(SinyalioAppService)))
+            .Concat(typeof(SinyalioController).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(SinyalioController))))
+            .Where(t => !t.IsAbstract)
+            .OrderBy(t => t.FullName)
+            .ToList();
+    }
+
+    // A fact over every endpoint rather than a theory per endpoint: it also holds while no endpoint exists yet.
+    [Fact]
+    public void Every_endpoint_requires_a_defined_permission()
+    {
+        var definedPermissions = SinyalioPermissions.GetAll().ToHashSet();
+
+        foreach (var endpointType in GetEndpointTypes().Where(t => !PublicEndpointTypes.Contains(t)))
+        {
+            var typePolicies = endpointType.GetCustomAttributes<AuthorizeAttribute>().Select(a => a.Policy).ToList();
+            var endpoints = endpointType
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(m => !m.IsSpecialName)
+                .ToList();
+
+            endpoints.ShouldNotBeEmpty();
+            foreach (var endpoint in endpoints)
+            {
+                endpoint.GetCustomAttribute<AllowAnonymousAttribute>().ShouldBeNull($"{endpointType.Name}.{endpoint.Name} is anonymous.");
+                var policies = endpoint.GetCustomAttributes<AuthorizeAttribute>().Select(a => a.Policy).Concat(typePolicies).ToList();
+
+                policies.ShouldNotBeEmpty($"{endpointType.Name}.{endpoint.Name} has no permission.");
+                policies.Where(policy => policy is not null).ShouldAllBe(policy => definedPermissions.Contains(policy!),
+                    $"{endpointType.Name}.{endpoint.Name} uses an undefined permission.");
+            }
+        }
+    }
+
+    [Fact]
+    public void Public_endpoints_are_anonymous_throughout()
+    {
+        foreach (var endpointType in PublicEndpointTypes)
+        {
+            var isAnonymousType = endpointType.GetCustomAttribute<AllowAnonymousAttribute>() is not null;
+            endpointType
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(m => !m.IsSpecialName)
+                .ShouldAllBe(m => isAnonymousType || m.GetCustomAttribute<AllowAnonymousAttribute>() != null);
+        }
+    }
+
+    [Fact]
+    public async Task Every_permission_is_defined_and_localized_in_both_languages()
+    {
+        var definitionManager = GetRequiredService<IPermissionDefinitionManager>();
+        var localizerFactory = GetRequiredService<IStringLocalizerFactory>();
+
+        var defined = (await definitionManager.GetPermissionsAsync())
+            .Where(p => p.Name.StartsWith(SinyalioPermissions.Prefix + "."))
+            .ToList();
+
+        defined.Select(p => p.Name).ShouldBe(SinyalioPermissions.GetAll(), ignoreOrder: true);
+
+        foreach (var culture in new[] { "en", "tr" })
+        {
+            using (CultureHelper.Use(culture))
+            {
+                foreach (var permission in defined)
+                {
+                    permission.DisplayName.Localize(localizerFactory).ResourceNotFound
+                        .ShouldBeFalse($"{permission.Name} has no '{culture}' text.");
+                }
+            }
+        }
+    }
+}
