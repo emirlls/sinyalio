@@ -14,5 +14,6 @@
     <Project Path="test/Sinyalio.TestBase/Sinyalio.TestBase.csproj" />
     <Project Path="test/Sinyalio.Domain.Tests/Sinyalio.Domain.Tests.csproj" />
     <Project Path="test/Sinyalio.Application.Tests/Sinyalio.Application.Tests.csproj" />
+    <Project Path="test/Sinyalio.EntityFrameworkCore.Tests/Sinyalio.EntityFrameworkCore.Tests.csproj" />
   </Folder>
 </Solution>

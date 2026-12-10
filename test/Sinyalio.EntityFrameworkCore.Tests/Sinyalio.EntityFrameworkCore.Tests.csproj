@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\common.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Sinyalio</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <!-- Spatial queries, migrations and identity seeding need the real database: PostGIS in a throwaway container. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\host\Sinyalio.HttpApi.Host\Sinyalio.HttpApi.Host.csproj" />
+    <ProjectReference Include="..\Sinyalio.TestBase\Sinyalio.TestBase.csproj" />
+  </ItemGroup>
+
+</Project>
