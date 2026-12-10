@@ -213,6 +213,82 @@ namespace Sinyalio.Migrations
                     b.ToTable("categories", "sinyalio");
                 });
 
+            modelBuilder.Entity("Sinyalio.Entities.Moderation.ModerationCase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creation_time");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("Decision")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("decision");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("extra_properties");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("report_id");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid?>("ResolvedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_moderation_cases");
+
+                    b.HasIndex("ReportId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_moderation_cases_open_report_id")
+                        .HasFilter("status = 'Open'");
+
+                    b.HasIndex("ReportId", "CreationTime")
+                        .HasDatabaseName("ix_moderation_cases_report_id_creation_time");
+
+                    b.HasIndex("Status", "CreationTime")
+                        .HasDatabaseName("ix_moderation_cases_status_creation_time");
+
+                    b.ToTable("moderation_cases", "sinyalio");
+                });
+
             modelBuilder.Entity("Sinyalio.Entities.Reports.Report", b =>
                 {
                     b.Property<Guid>("Id")
@@ -279,6 +355,16 @@ namespace Sinyalio.Migrations
                         .IsRequired()
                         .HasColumnType("geometry(Point,4326)")
                         .HasColumnName("location");
+
+                    b.Property<string>("ModerationNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("moderation_note");
+
+                    b.Property<string>("ModerationReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("moderation_reason");
 
                     b.Property<string>("ModerationStatus")
                         .IsRequired()
@@ -2401,6 +2487,16 @@ namespace Sinyalio.Migrations
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_categories_categories_parent_id");
+                });
+
+            modelBuilder.Entity("Sinyalio.Entities.Moderation.ModerationCase", b =>
+                {
+                    b.HasOne("Sinyalio.Entities.Reports.Report", null)
+                        .WithMany()
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_moderation_cases_reports_report_id");
                 });
 
             modelBuilder.Entity("Sinyalio.Entities.Reports.Report", b =>

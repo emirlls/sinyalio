@@ -20,6 +20,8 @@ public class ReportConfiguration : IEntityTypeConfiguration<Report>
         builder.Property(r => r.Visibility).HasConversion<string>().HasMaxLength(ReportConstants.EnumMaxLength).IsRequired();
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(ReportConstants.EnumMaxLength).IsRequired();
         builder.Property(r => r.ModerationStatus).HasConversion<string>().HasMaxLength(ReportConstants.EnumMaxLength).IsRequired();
+        builder.Property(r => r.ModerationReason).HasConversion<string>().HasMaxLength(ReportConstants.EnumMaxLength);
+        builder.Property(r => r.ModerationNote).HasMaxLength(ModerationConstants.NoteMaxLength);
         builder.Property(r => r.Location).HasColumnType($"geometry(Point,{AreaConstants.Srid})").IsRequired();
         builder.Property(r => r.PublicLocation).HasColumnType($"geometry(Point,{AreaConstants.Srid})").IsRequired();
 

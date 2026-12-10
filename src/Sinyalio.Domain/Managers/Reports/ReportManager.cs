@@ -88,6 +88,16 @@ public class ReportManager : DomainService
         await RecordAsync(report, ReportEventType.Withdrawn, report.OwnerId, cancellationToken);
     }
 
+    /// <summary>A moderator moves the report to another category; the public place follows its sensitivity.</summary>
+    public async Task ReclassifyAsync(Report report, Guid categoryId, Guid? subCategoryId, Guid moderatorId,
+        CancellationToken cancellationToken = default)
+    {
+        var sensitive = await CheckCategoryAsync(categoryId, subCategoryId, cancellationToken);
+        var (_, publicLocation) = await PlaceAsync(report.Location, sensitive, cancellationToken);
+        report.Reclassify(categoryId, subCategoryId, publicLocation);
+        await RecordAsync(report, ReportEventType.Reclassified, moderatorId, cancellationToken);
+    }
+
     private async Task<(ReportContent, ReportPlacement)> PrepareAsync(ReportDraftInput input, CancellationToken cancellationToken)
     {
         var observedAt = Clock.Normalize(input.ObservedAt);
@@ -100,6 +110,15 @@ public class ReportManager : DomainService
 
         var sensitive = await CheckCategoryAsync(input.CategoryId, input.SubCategoryId, cancellationToken);
         var location = Geometry.CreatePoint(new Coordinate(input.Longitude, input.Latitude));
+        var (area, publicLocation) = await PlaceAsync(location, sensitive, cancellationToken);
+
+        var content = new ReportContent(input.Title, input.Description, input.CategoryId, input.SubCategoryId, observedAt, input.Visibility);
+        return (content, new ReportPlacement(location, publicLocation, area.Id));
+    }
+
+    /// <summary>The smallest area holding the point and the point others see.</summary>
+    private async Task<(Area Area, Point PublicLocation)> PlaceAsync(Point location, bool sensitive, CancellationToken cancellationToken)
+    {
         var areas = await _areaRepository.GetContainingAsync(location, cancellationToken);
         if (areas.Count == 0)
         {
@@ -107,12 +126,8 @@ public class ReportManager : DomainService
         }
 
         // Areas come smallest first: the neighbourhood when the point has one.
-        var area = areas[0];
-        var neighborhood = areas.FirstOrDefault(a => a.Type == AreaType.Neighborhood) ?? area;
-        var publicLocation = _generalizer.Generalize(location, sensitive ? neighborhood.Center : null);
-
-        var content = new ReportContent(input.Title, input.Description, input.CategoryId, input.SubCategoryId, observedAt, input.Visibility);
-        return (content, new ReportPlacement(location, publicLocation, area.Id));
+        var neighborhood = areas.FirstOrDefault(a => a.Type == AreaType.Neighborhood) ?? areas[0];
+        return (areas[0], _generalizer.Generalize(location, sensitive ? neighborhood.Center : null));
     }
 
     /// <returns>Whether either category is sensitive.</returns>

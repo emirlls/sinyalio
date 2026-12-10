@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
+using Sinyalio.Entities.Moderation;
 using Sinyalio.Entities.Reports;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
@@ -17,6 +18,8 @@ public class SinyalioDbContext : AbpDbContext<SinyalioDbContext>, ISinyalioDbCon
     public DbSet<Report> Reports { get; set; } = default!;
 
     public DbSet<ReportEvent> ReportEvents { get; set; } = default!;
+
+    public DbSet<ModerationCase> ModerationCases { get; set; } = default!;
 
     public SinyalioDbContext(DbContextOptions<SinyalioDbContext> options)
         : base(options)
