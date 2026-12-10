@@ -9,6 +9,7 @@ public static class SinyalioEmailTemplates
     public const string Layout = "Sinyalio.Email.Layout";
     public const string PasswordReset = "Sinyalio.Email.PasswordReset";
     public const string EmailConfirmation = "Sinyalio.Email.EmailConfirmation";
+    public const string Notification = "Sinyalio.Email.Notification";
 }
 
 /// <summary>
@@ -25,7 +26,9 @@ public class SinyalioEmailTemplateDefinitionProvider : TemplateDefinitionProvide
             new TemplateDefinition(SinyalioEmailTemplates.PasswordReset, localizationResource: typeof(SinyalioResource), layout: SinyalioEmailTemplates.Layout)
                 .WithVirtualFilePath("/Emailing/Templates/PasswordReset.tpl", isInlineLocalized: true),
             new TemplateDefinition(SinyalioEmailTemplates.EmailConfirmation, localizationResource: typeof(SinyalioResource), layout: SinyalioEmailTemplates.Layout)
-                .WithVirtualFilePath("/Emailing/Templates/EmailConfirmation.tpl", isInlineLocalized: true)
+                .WithVirtualFilePath("/Emailing/Templates/EmailConfirmation.tpl", isInlineLocalized: true),
+            new TemplateDefinition(SinyalioEmailTemplates.Notification, localizationResource: typeof(SinyalioResource), layout: SinyalioEmailTemplates.Layout)
+                .WithVirtualFilePath("/Emailing/Templates/Notification.tpl", isInlineLocalized: true)
         );
     }
 }

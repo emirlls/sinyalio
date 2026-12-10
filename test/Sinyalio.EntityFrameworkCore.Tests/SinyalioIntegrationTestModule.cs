@@ -2,6 +2,7 @@ using System;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sinyalio.Emailing;
+using Sinyalio.Notifications;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.BlobStoring;
@@ -44,6 +45,8 @@ public class SinyalioIntegrationTestModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<IDynamicPermissionDefinitionStore, NullDynamicPermissionDefinitionStore>());
 
         context.Services.Replace(ServiceDescriptor.Singleton<IEmailSender, CapturingEmailSender>());
+        context.Services.AddSingleton<MailFailures>();
+        context.Services.Replace(ServiceDescriptor.Transient<INotificationMailer, ControllableNotificationMailer>());
 
         Configure<AbpBlobStoringOptions>(options => options.Containers.ConfigureDefault(container =>
             container.UseFileSystem(fileSystem => fileSystem.BasePath = BlobPath)));

@@ -1,4 +1,7 @@
+using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using Sinyalio.Workers;
+using Volo.Abp;
 using Volo.Abp.Application;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.DistributedLocking;
@@ -26,5 +29,12 @@ public class SinyalioApplicationModule : AbpModule
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         context.Services.AddMapperlyObjectMapper<SinyalioApplicationModule>();
+    }
+
+    /// <summary>Registered always; <c>AbpBackgroundWorkerOptions.IsEnabled</c> keeps them from running in tests.</summary>
+    public override async Task OnApplicationInitializationAsync(ApplicationInitializationContext context)
+    {
+        await context.AddBackgroundWorkerAsync<NotificationEmailWorker>();
+        await context.AddBackgroundWorkerAsync<NotificationRetentionWorker>();
     }
 }
