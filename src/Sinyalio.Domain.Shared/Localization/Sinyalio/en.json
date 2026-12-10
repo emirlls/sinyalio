@@ -87,6 +87,7 @@
     "Email:SignalStatus:Archived": "Archived",
     "Permission:Sinyalio.Signals": "Signals",
     "Permission:Sinyalio.Signals.Default": "Follow signals",
-    "Permission:Sinyalio.Signals.Participate": "Confirm signals from one's own experience"
+    "Permission:Sinyalio.Signals.Participate": "Confirm signals from one's own experience",
+    "Sinyalio:Category:002": "The matching distance must be 25–5000 meters and the window 1–90 days."
   }
 }

@@ -30,6 +30,12 @@ public class Category : AuditedAggregateRoot<Guid>
 
     public bool IsActive { get; private set; }
 
+    /// <summary>How far a signal may be to match a report of it; null means the platform default.</summary>
+    public double? MatchRadiusMeters { get; private set; }
+
+    /// <summary>How recently a signal must have been seen to match; null means the platform default.</summary>
+    public int? MatchWindowDays { get; private set; }
+
     protected Category()
     {
     }
@@ -48,6 +54,21 @@ public class Category : AuditedAggregateRoot<Guid>
         SortOrder = sortOrder;
         IsSensitive = isSensitive;
         IsActive = true;
+    }
+
+    /// <summary>Sets this category's own matching range; null keeps the platform default for that part.</summary>
+    public void SetMatching(double? radiusMeters, int? windowDays)
+    {
+        if (radiusMeters is < CategoryConstants.MinMatchRadiusMeters or > CategoryConstants.MaxMatchRadiusMeters ||
+            windowDays is < CategoryConstants.MinMatchWindowDays or > CategoryConstants.MaxMatchWindowDays)
+        {
+            throw new BusinessException(ExceptionCodes.Category.InvalidMatching)
+                .WithData("radius", radiusMeters?.ToString() ?? "-")
+                .WithData("days", windowDays?.ToString() ?? "-");
+        }
+
+        MatchRadiusMeters = radiusMeters;
+        MatchWindowDays = windowDays;
     }
 
     public void Activate() => IsActive = true;
