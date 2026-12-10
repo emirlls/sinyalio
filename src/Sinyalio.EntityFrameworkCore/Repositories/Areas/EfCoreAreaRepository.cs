@@ -1,0 +1,60 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using NetTopologySuite.Geometries;
+using Sinyalio.Entities.Areas;
+using Sinyalio.EntityFrameworkCore;
+using Sinyalio.Enums;
+using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
+using Volo.Abp.EntityFrameworkCore;
+
+namespace Sinyalio.Repositories.Areas;
+
+public class EfCoreAreaRepository : EfCoreRepository<ISinyalioDbContext, Area, Guid>, IAreaRepository
+{
+    public EfCoreAreaRepository(IDbContextProvider<ISinyalioDbContext> dbContextProvider)
+        : base(dbContextProvider)
+    {
+    }
+
+    public async Task<List<Area>> SearchAsync(
+        string normalizedText,
+        AreaType? type,
+        int maxResultCount,
+        CancellationToken cancellationToken = default)
+    {
+        var pattern = $"%{EscapeLike(normalizedText)}%";
+        var prefix = $"{EscapeLike(normalizedText)}%";
+        return await (await GetQueryableAsync())
+            .Where(a => a.IsActive && EF.Functions.Like(a.SearchName, pattern))
+            .Where(a => type == null || a.Type == type)
+            .OrderBy(a => EF.Functions.Like(a.SearchName, prefix) ? 0 : 1)
+            .ThenBy(a => a.Type)
+            .ThenBy(a => a.SearchName)
+            .Take(maxResultCount)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<List<Area>> GetChildrenAsync(Guid? parentId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Where(a => a.IsActive && a.ParentId == parentId)
+            .OrderBy(a => a.SearchName)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<List<Area>> GetContainingAsync(Point point, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Where(a => a.IsActive && a.Boundary != null && a.Boundary.Covers(point))
+            .OrderByDescending(a => a.Type)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    /// <summary>The search text is literal: LIKE wildcards in it are matched as themselves.</summary>
+    private static string EscapeLike(string text) =>
+        text.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+}

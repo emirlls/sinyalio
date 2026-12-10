@@ -1,3 +1,4 @@
+using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.AuditLogging;
@@ -47,6 +48,7 @@ public class SinyalioHttpApiHostDbContext :
 {
     // Sinyalio
     public DbSet<Category> Categories { get; set; } = default!;
+    public DbSet<Area> Areas { get; set; } = default!;
 
     // Identity
     public DbSet<IdentityUser> Users { get; set; } = default!;

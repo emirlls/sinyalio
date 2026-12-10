@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
@@ -13,4 +14,6 @@ namespace Sinyalio.EntityFrameworkCore;
 public interface ISinyalioDbContext : IEfCoreDbContext
 {
     DbSet<Category> Categories { get; }
+
+    DbSet<Area> Areas { get; }
 }

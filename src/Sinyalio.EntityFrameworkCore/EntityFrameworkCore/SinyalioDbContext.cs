@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
@@ -9,6 +10,8 @@ namespace Sinyalio.EntityFrameworkCore;
 public class SinyalioDbContext : AbpDbContext<SinyalioDbContext>, ISinyalioDbContext
 {
     public DbSet<Category> Categories { get; set; } = default!;
+
+    public DbSet<Area> Areas { get; set; } = default!;
 
     public SinyalioDbContext(DbContextOptions<SinyalioDbContext> options)
         : base(options)

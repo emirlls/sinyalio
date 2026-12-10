@@ -1,8 +1,6 @@
 using System;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sinyalio.EntityFrameworkCore;
@@ -17,7 +15,11 @@ using Volo.Abp.Uow;
 
 namespace Sinyalio;
 
-/// <summary>The real application and EF Core layers on an in-memory SQLite database.</summary>
+/// <summary>
+/// The real application and EF Core layers for tests that need no database (permission definitions and endpoint
+/// scans). The model carries PostGIS geometry columns SQLite cannot create, so no tables are created here; tests that
+/// read or write data run in Sinyalio.EntityFrameworkCore.Tests against a real PostGIS database.
+/// </summary>
 [DependsOn(
     typeof(SinyalioApplicationModule),
     typeof(SinyalioEntityFrameworkCoreModule),
@@ -52,11 +54,6 @@ public class SinyalioApplicationTestModule : AbpModule
     {
         var connection = new AbpUnitTestSqliteConnection("Data Source=:memory:");
         connection.Open();
-
-        new SinyalioDbContext(new DbContextOptionsBuilder<SinyalioDbContext>().UseSqlite(connection).Options)
-            .GetService<IRelationalDatabaseCreator>()
-            .CreateTables();
-
         return connection;
     }
 }
