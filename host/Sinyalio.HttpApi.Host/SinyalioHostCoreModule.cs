@@ -9,6 +9,7 @@ using Sinyalio.Constants;
 using Sinyalio.Data.Areas;
 using Sinyalio.Emailing;
 using Sinyalio.Managers.Reports;
+using Sinyalio.Managers.Signals;
 using Sinyalio.EntityFrameworkCore;
 using Volo.Abp.Account;
 using Volo.Abp.BlobStoring;
@@ -78,6 +79,7 @@ public class SinyalioHostCoreModule : AbpModule
         ConfigureBlobStoring(configuration);
         Configure<AreaSeedOptions>(configuration.GetSection("AreaSeed"));
         Configure<ReportOptions>(configuration.GetSection(ReportOptions.SectionName));
+        Configure<SignalOptions>(configuration.GetSection(SignalOptions.SectionName));
     }
 
     private static void ConfigureDatabase(ServiceConfigurationContext context)

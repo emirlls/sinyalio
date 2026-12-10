@@ -26,6 +26,12 @@ public static class DatabaseConstants
         public const string ReportEvents = "report_events";
 
         public const string ModerationCases = "moderation_cases";
+
+        public const string Signals = "signals";
+
+        public const string SignalReports = "signal_reports";
+
+        public const string SignalEvents = "signal_events";
     }
 
     /// <summary>PostgreSQL extensions the model needs: spatial queries and trigram text similarity.</summary>

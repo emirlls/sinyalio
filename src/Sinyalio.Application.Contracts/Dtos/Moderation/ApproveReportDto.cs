@@ -10,4 +10,7 @@ public class ApproveReportDto
     public Guid? SubCategoryId { get; set; }
 
     public string? Note { get; set; }
+
+    /// <summary>The signal the report joins; leave empty to start a new one.</summary>
+    public Guid? SignalId { get; set; }
 }

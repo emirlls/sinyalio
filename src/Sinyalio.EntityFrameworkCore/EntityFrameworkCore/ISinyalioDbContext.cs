@@ -3,6 +3,7 @@ using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Entities.Moderation;
 using Sinyalio.Entities.Reports;
+using Sinyalio.Entities.Signals;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -24,4 +25,10 @@ public interface ISinyalioDbContext : IEfCoreDbContext
     DbSet<ReportEvent> ReportEvents { get; }
 
     DbSet<ModerationCase> ModerationCases { get; }
+
+    DbSet<Signal> Signals { get; }
+
+    DbSet<SignalReport> SignalReports { get; }
+
+    DbSet<SignalEvent> SignalEvents { get; }
 }

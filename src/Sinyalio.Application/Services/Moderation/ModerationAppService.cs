@@ -81,7 +81,8 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
     public virtual async Task<ModerationReportDto> ApproveAsync(Guid id, ApproveReportDto input, CancellationToken cancellationToken = default)
     {
         var report = await GetSubmittedAsync(id, cancellationToken);
-        await _moderationManager.ApproveAsync(report, CurrentUser.GetId(), input.CategoryId, input.SubCategoryId, input.Note, cancellationToken);
+        await _moderationManager.ApproveAsync(report, CurrentUser.GetId(), input.CategoryId, input.SubCategoryId, input.Note,
+            input.SignalId, cancellationToken);
         return await SaveAndMapAsync(report, cancellationToken);
     }
 

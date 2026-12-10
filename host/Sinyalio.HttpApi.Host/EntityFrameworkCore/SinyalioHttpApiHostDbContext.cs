@@ -2,6 +2,7 @@ using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Entities.Moderation;
 using Sinyalio.Entities.Reports;
+using Sinyalio.Entities.Signals;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.AuditLogging;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
@@ -55,6 +56,12 @@ public class SinyalioHttpApiHostDbContext :
     public DbSet<ReportEvent> ReportEvents { get; set; } = default!;
 
     public DbSet<ModerationCase> ModerationCases { get; set; } = default!;
+
+    public DbSet<Signal> Signals { get; set; } = default!;
+
+    public DbSet<SignalReport> SignalReports { get; set; } = default!;
+
+    public DbSet<SignalEvent> SignalEvents { get; set; } = default!;
 
     // Identity
     public DbSet<IdentityUser> Users { get; set; } = default!;

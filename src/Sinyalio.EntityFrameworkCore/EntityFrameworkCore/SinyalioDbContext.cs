@@ -3,6 +3,7 @@ using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Entities.Moderation;
 using Sinyalio.Entities.Reports;
+using Sinyalio.Entities.Signals;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -20,6 +21,12 @@ public class SinyalioDbContext : AbpDbContext<SinyalioDbContext>, ISinyalioDbCon
     public DbSet<ReportEvent> ReportEvents { get; set; } = default!;
 
     public DbSet<ModerationCase> ModerationCases { get; set; } = default!;
+
+    public DbSet<Signal> Signals { get; set; } = default!;
+
+    public DbSet<SignalReport> SignalReports { get; set; } = default!;
+
+    public DbSet<SignalEvent> SignalEvents { get; set; } = default!;
 
     public SinyalioDbContext(DbContextOptions<SinyalioDbContext> options)
         : base(options)
