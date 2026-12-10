@@ -1,0 +1,43 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Sinyalio.Constants;
+using Sinyalio.Entities.Areas;
+using Sinyalio.Entities.Organizations;
+using Volo.Abp.EntityFrameworkCore.Modeling;
+
+namespace Sinyalio.Configurations.Organizations;
+
+public class OrganizationConfiguration : IEntityTypeConfiguration<Organization>
+{
+    public void Configure(EntityTypeBuilder<Organization> builder)
+    {
+        builder.ToTable(SinyalioDbProperties.DbTablePrefix + DatabaseConstants.Tables.Organizations, SinyalioDbProperties.DbSchema);
+        builder.ConfigureByConvention();
+        builder.Property(o => o.Name).IsRequired().HasMaxLength(OrganizationConstants.MaxNameLength);
+        builder.Property(o => o.Kind).HasConversion<string>().HasMaxLength(32);
+        builder.HasIndex(o => o.TenantId).IsUnique();
+    }
+}
+
+public class OrganizationMembershipConfiguration : IEntityTypeConfiguration<OrganizationMembership>
+{
+    public void Configure(EntityTypeBuilder<OrganizationMembership> builder)
+    {
+        builder.ToTable(SinyalioDbProperties.DbTablePrefix + DatabaseConstants.Tables.OrganizationMemberships, SinyalioDbProperties.DbSchema);
+        builder.ConfigureByConvention();
+        builder.Property(m => m.Role).HasConversion<string>().HasMaxLength(32);
+        builder.HasIndex(m => new { m.TenantId, m.UserId }).IsUnique();
+        builder.HasIndex(m => m.UserId);
+    }
+}
+
+public class OrganizationAreaScopeConfiguration : IEntityTypeConfiguration<OrganizationAreaScope>
+{
+    public void Configure(EntityTypeBuilder<OrganizationAreaScope> builder)
+    {
+        builder.ToTable(SinyalioDbProperties.DbTablePrefix + DatabaseConstants.Tables.OrganizationAreaScopes, SinyalioDbProperties.DbSchema);
+        builder.ConfigureByConvention();
+        builder.HasIndex(s => new { s.TenantId, s.AreaId }).IsUnique();
+        builder.HasOne<Area>().WithMany().HasForeignKey(s => s.AreaId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

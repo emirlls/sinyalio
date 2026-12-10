@@ -1,3 +1,4 @@
+using Sinyalio.Entities.Organizations;
 using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Entities.Moderation;
@@ -67,6 +68,9 @@ public class SinyalioHttpApiHostDbContext :
     public DbSet<SignalFollow> SignalFollows { get; set; } = default!;
     public DbSet<Notification> Notifications { get; set; } = default!;
     public DbSet<NotificationPreference> NotificationPreferences { get; set; } = default!;
+    public DbSet<Organization> Organizations { get; set; } = default!;
+    public DbSet<OrganizationMembership> OrganizationMemberships { get; set; } = default!;
+    public DbSet<OrganizationAreaScope> OrganizationAreaScopes { get; set; } = default!;
 
     // Identity
     public DbSet<IdentityUser> Users { get; set; } = default!;

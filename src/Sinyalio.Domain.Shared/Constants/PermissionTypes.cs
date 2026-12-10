@@ -8,4 +8,6 @@ public static class PermissionTypes
     public const string Update = nameof(Update);
     public const string Delete = nameof(Delete);
     public const string Manage = nameof(Manage);
+    public const string Export = nameof(Export);
+    public const string Provision = nameof(Provision);
 }

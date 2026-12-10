@@ -40,6 +40,16 @@ public static class DatabaseConstants
         public const string Notifications = "notifications";
 
         public const string NotificationPreferences = "notification_preferences";
+
+        public const string Organizations = "organizations";
+
+        public const string OrganizationMemberships = "organization_memberships";
+
+        public const string OrganizationAreaScopes = "organization_area_scopes";
+
+        public const string OrganizationExports = "organization_exports";
+
+        public const string InstitutionActions = "institution_actions";
     }
 
     /// <summary>PostgreSQL extensions the model needs: spatial queries and trigram text similarity.</summary>

@@ -15,6 +15,20 @@ public static class ExceptionCodes
         public const string WrongPassword = $"{CodePrefix}003";
     }
 
+    public static class Organization
+    {
+        private const string CodePrefix = $"{Prefix}Organization:";
+        public const string TenantRequired = $"{CodePrefix}001";
+        public const string MembershipRequired = $"{CodePrefix}002";
+        public const string UserNotFound = $"{CodePrefix}003";
+        public const string AlreadyMember = $"{CodePrefix}004";
+        public const string LastOwner = $"{CodePrefix}005";
+        public const string AreaAlreadyInScope = $"{CodePrefix}006";
+        public const string SignalOutOfScope = $"{CodePrefix}007";
+        public const string ActionSummaryRequired = $"{CodePrefix}008";
+        public const string OwnerRoleReserved = $"{CodePrefix}009";
+    }
+
     public static class Category
     {
         private const string CodePrefix = $"{Prefix}Category:";
