@@ -19,7 +19,7 @@ public interface IMyReportAppService : IApplicationService
 
     Task<MyReportDto> UpdateAsync(Guid id, ReportSaveDto input, CancellationToken cancellationToken = default);
 
-    /// <summary>Deletes a draft; a submitted report is withdrawn instead.</summary>
+    /// <summary>Deletes a draft; a submitted report is refused (NotEditable) and can only be withdrawn.</summary>
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<MyReportDto> SubmitAsync(Guid id, CancellationToken cancellationToken = default);
