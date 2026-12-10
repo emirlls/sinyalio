@@ -9,6 +9,8 @@ using Shouldly;
 using Sinyalio.Controllers.Areas;
 using Sinyalio.Controllers.Categories;
 using Sinyalio.Services.Areas;
+using Sinyalio.Services.Signals;
+using Sinyalio.Controllers.Signals;
 using Sinyalio.Services.Categories;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Localization;
@@ -21,7 +23,8 @@ public class PermissionTests : SinyalioApplicationTestBase
     /// <summary>Endpoints that are public on purpose: every method of these, and only these, is anonymous.</summary>
     private static readonly HashSet<Type> PublicEndpointTypes = [
         typeof(CategoryAppService), typeof(CategoryController),
-        typeof(AreaAppService), typeof(AreaController)
+        typeof(AreaAppService), typeof(AreaController),
+        typeof(SignalAppService), typeof(SignalController)
     ];
 
     private static IReadOnlyList<Type> GetEndpointTypes()

@@ -1,0 +1,172 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Shouldly;
+using Sinyalio.Areas;
+using Sinyalio.Data;
+using Sinyalio.Dtos.Moderation;
+using Sinyalio.Dtos.Reports;
+using Sinyalio.Dtos.Signals;
+using Sinyalio.Entities.Categories;
+using Sinyalio.Enums;
+using Sinyalio.Repositories.Areas;
+using Sinyalio.Repositories.Reports;
+using Sinyalio.Security;
+using Sinyalio.Services.Moderation;
+using Sinyalio.Services.Reports;
+using Sinyalio.Services.Signals;
+using Volo.Abp.Application.Dtos;
+using Volo.Abp.Data;
+using Volo.Abp.Domain.Entities;
+using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Validation;
+using Xunit;
+
+namespace Sinyalio.Signals;
+
+public class SignalAppServiceTests : SinyalioIntegrationTestBase
+{
+    public SignalAppServiceTests(PostgisFixture database) : base(database)
+    {
+    }
+
+    private ISignalAppService Signals => GetRequiredService<ISignalAppService>();
+    private IModerationAppService Moderation => GetRequiredService<IModerationAppService>();
+    private IMyReportAppService MyReports => GetRequiredService<IMyReportAppService>();
+
+    private sealed record Arranged(AreaTestData City, Category Lighting);
+
+    private async Task<Arranged> ArrangeAsync()
+    {
+        await GetRequiredService<CategoryDataSeedContributor>().SeedAsync(new DataSeedContext());
+        var city = new AreaTestData();
+        var areas = GetRequiredService<IAreaRepository>();
+        await WithUnitOfWorkAsync(() => city.InsertAsync(a => areas.InsertAsync(a, autoSave: true)));
+        var lighting = await WithUnitOfWorkAsync(() => GetRequiredService<IRepository<Category, Guid>>().GetAsync(c => c.Slug == "lighting"));
+        return new Arranged(city, lighting);
+    }
+
+    /// <summary>Submitted by a new citizen each time, as independent people would (and clear of the daily limit).</summary>
+    private Task<MyReportDto> SubmittedAsync(Arranged data, ReportVisibility visibility = ReportVisibility.Public, double north = 0) =>
+        AsUserAsync(new TestUser(Guid.NewGuid(), $"citizen{Guid.NewGuid():N}", "Ayşe", "Yılmaz"), async () =>
+        {
+            var draft = await MyReports.CreateAsync(new ReportSaveDto
+            {
+                Title = "Sokak lambası yanmıyor",
+                Description = visibility == ReportVisibility.Public ? "Akşamları sokak karanlık." : "Evimin önü, gizli kalsın.",
+                CategoryId = data.Lighting.Id,
+                ObservedAt = DateTime.UtcNow.AddHours(-1),
+                Visibility = visibility,
+                Latitude = data.City.Latitude + north,
+                Longitude = data.City.Longitude
+            });
+            return await MyReports.SubmitAsync(draft.Id);
+        });
+
+    private Task<ModerationReportDto> ApproveAsync(Guid reportId, Guid? signalId = null) =>
+        AsUserAsync(TestUsers.Moderator, () => Moderation.ApproveAsync(reportId, new ApproveReportDto { SignalId = signalId }));
+
+    private static SignalListInput BoxAround(AreaTestData city) => new()
+    {
+        MinLatitude = city.Latitude - 0.05,
+        MaxLatitude = city.Latitude + 0.05,
+        MinLongitude = city.Longitude - 0.05,
+        MaxLongitude = city.Longitude + 0.05
+    };
+
+    [Fact]
+    public async Task Anyone_finds_published_signals_in_the_box_without_exact_places()
+    {
+        var data = await ArrangeAsync();
+        var report = await SubmittedAsync(data);
+        var approved = await ApproveAsync(report.Id);
+
+        var list = await Signals.GetListAsync(BoxAround(data.City));
+
+        var signal = list.Items.ShouldHaveSingleItem();
+        signal.Id.ShouldBe(approved.SignalId!.Value);
+        var stored = await WithUnitOfWorkAsync(() => GetRequiredService<IReportRepository>().GetAsync(report.Id));
+        (signal.Latitude, signal.Longitude).ShouldBe((stored.PublicLocation.Y, stored.PublicLocation.X));
+        (signal.Latitude, signal.Longitude).ShouldNotBe((report.Latitude, report.Longitude));
+        (signal.ReportCount, signal.Status, signal.AreaPath).ShouldBe((1, SignalStatus.Emerging, data.City.Neighborhood.DisplayPath));
+    }
+
+    [Fact]
+    public async Task A_private_report_counts_but_its_text_stays_hidden()
+    {
+        var data = await ArrangeAsync();
+        var open = await ApproveAsync((await SubmittedAsync(data)).Id);
+        await ApproveAsync((await SubmittedAsync(data, ReportVisibility.Private)).Id, open.SignalId);
+
+        var detail = await Signals.GetAsync(open.SignalId!.Value);
+        var reports = await Signals.GetReportsAsync(open.SignalId.Value, new PagedResultRequestDto());
+
+        detail.ReportCount.ShouldBe(2);
+        reports.TotalCount.ShouldBe(1);
+        reports.Items.ShouldHaveSingleItem().Description.ShouldBe("Akşamları sokak karanlık.");
+    }
+
+    [Fact]
+    public async Task Unpublishing_through_the_api_takes_the_signal_off()
+    {
+        var data = await ArrangeAsync();
+        var approved = await ApproveAsync((await SubmittedAsync(data)).Id);
+
+        var unpublished = await AsUserAsync(TestUsers.Moderator, () =>
+            Moderation.UnpublishAsync(approved.Id, new ModerationDecisionDto { Reason = ModerationReason.PersonalData, Note = "Plaka var." }));
+
+        unpublished.SignalId.ShouldBeNull();
+        unpublished.ModerationStatus.ShouldBe(ModerationStatus.Rejected);
+        await Should.ThrowAsync<EntityNotFoundException>(() => Signals.GetAsync(approved.SignalId!.Value));
+        (await Signals.GetListAsync(BoxAround(data.City))).TotalCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_half_given_or_inverted_box_is_rejected()
+    {
+        await Should.ThrowAsync<AbpValidationException>(() => Signals.GetListAsync(new SignalListInput { MinLatitude = 39 }));
+        await Should.ThrowAsync<AbpValidationException>(() => Signals.GetListAsync(new SignalListInput
+        {
+            MinLatitude = 40, MaxLatitude = 39, MinLongitude = 30, MaxLongitude = 31
+        }));
+    }
+
+    [Fact]
+    public async Task Map_results_are_capped_rather_than_refused()
+    {
+        var data = await ArrangeAsync();
+        await ApproveAsync((await SubmittedAsync(data)).Id);
+        var input = BoxAround(data.City);
+        input.MaxResultCount = 10_000;
+
+        (await Signals.GetListAsync(input)).Items.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Moderators_see_candidates_and_can_approve_into_one()
+    {
+        var data = await ArrangeAsync();
+        var first = await ApproveAsync((await SubmittedAsync(data)).Id);
+        var second = await SubmittedAsync(data, north: 0.0005);
+
+        var candidates = await AsUserAsync(TestUsers.Moderator, () => Moderation.GetSignalCandidatesAsync(second.Id));
+        var approved = await ApproveAsync(second.Id, candidates.Items.ShouldHaveSingleItem().Id);
+
+        candidates.Items[0].Id.ShouldBe(first.SignalId!.Value);
+        approved.SignalId.ShouldBe(first.SignalId);
+        (await Signals.GetAsync(first.SignalId.Value)).ReportCount.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Moving_a_report_through_the_api_starts_a_new_signal()
+    {
+        var data = await ArrangeAsync();
+        var first = await ApproveAsync((await SubmittedAsync(data)).Id);
+        var second = await ApproveAsync((await SubmittedAsync(data)).Id, first.SignalId);
+
+        var moved = await AsUserAsync(TestUsers.Moderator, () => Moderation.MoveReportAsync(second.Id, new MoveReportDto()));
+
+        moved.SignalId.ShouldNotBeNull().ShouldNotBe(first.SignalId!.Value);
+        (await Signals.GetAsync(first.SignalId.Value)).ReportCount.ShouldBe(1);
+    }
+}

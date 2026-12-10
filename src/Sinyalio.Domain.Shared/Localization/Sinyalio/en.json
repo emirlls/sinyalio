@@ -59,6 +59,8 @@
     "Permission:Sinyalio.Moderation.Manage": "Approve, reject and send back reports",
     "Sinyalio:Moderation:001": "This report is no longer waiting for a decision.",
     "Sinyalio:Moderation:002": "You cannot decide on your own report.",
-    "Sinyalio:Moderation:003": "Write a note to the report's owner for this decision."
+    "Sinyalio:Moderation:003": "Write a note to the report's owner for this decision.",
+    "Sinyalio:Moderation:004": "This report is not published.",
+    "Sinyalio:Signal:001": "A report can join only a signal of its own category."
   }
 }

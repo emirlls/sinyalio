@@ -23,6 +23,15 @@ public interface IModerationAppService : IApplicationService
 
     Task<ModerationReportDto> RejectAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default);
 
+    /// <summary>Published signals of the report's category near its exact place, nearest first.</summary>
+    Task<ListResultDto<SignalCandidateDto>> GetSignalCandidatesAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Moves a published report to another signal, or to a new one.</summary>
+    Task<ModerationReportDto> MoveReportAsync(Guid id, MoveReportDto input, CancellationToken cancellationToken = default);
+
+    /// <summary>Takes a published report off its signal, with a reason its owner sees.</summary>
+    Task<ModerationReportDto> UnpublishAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default);
+
     /// <summary>Hands the report back to its owner as a draft, with a note on what to change.</summary>
     Task<ModerationReportDto> RequestEditAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default);
 }

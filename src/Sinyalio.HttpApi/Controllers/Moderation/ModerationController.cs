@@ -47,6 +47,20 @@ public class ModerationController : SinyalioController, IModerationAppService
     public Task<ModerationReportDto> RejectAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default)
         => _moderationAppService.RejectAsync(id, input, cancellationToken);
 
+    [HttpGet("reports/{id:guid}/signal-candidates")]
+    public Task<ListResultDto<SignalCandidateDto>> GetSignalCandidatesAsync(Guid id, CancellationToken cancellationToken = default)
+        => _moderationAppService.GetSignalCandidatesAsync(id, cancellationToken);
+
+    [HttpPost("reports/{id:guid}/move")]
+    [Authorize(ModerationPermissions.Manage)]
+    public Task<ModerationReportDto> MoveReportAsync(Guid id, MoveReportDto input, CancellationToken cancellationToken = default)
+        => _moderationAppService.MoveReportAsync(id, input, cancellationToken);
+
+    [HttpPost("reports/{id:guid}/unpublish")]
+    [Authorize(ModerationPermissions.Manage)]
+    public Task<ModerationReportDto> UnpublishAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default)
+        => _moderationAppService.UnpublishAsync(id, input, cancellationToken);
+
     [HttpPost("reports/{id:guid}/request-edit")]
     [Authorize(ModerationPermissions.Manage)]
     public Task<ModerationReportDto> RequestEditAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default)

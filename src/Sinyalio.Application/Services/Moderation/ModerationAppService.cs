@@ -12,6 +12,10 @@ using Sinyalio.Permissions.Moderation;
 using Sinyalio.Repositories.Areas;
 using Sinyalio.Repositories.Moderation;
 using Sinyalio.Repositories.Reports;
+using Sinyalio.Repositories.Signals;
+using Sinyalio.Managers.Signals;
+using Sinyalio.Services.Signals;
+using Microsoft.Extensions.Options;
 using Sinyalio.Services.Reports;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Content;
@@ -24,12 +28,16 @@ namespace Sinyalio.Services.Moderation;
 [Authorize(ModerationPermissions.Default)]
 public class ModerationAppService : SinyalioAppService, IModerationAppService
 {
+    private const int MaxCandidates = 10;
+
     private readonly IModerationCaseRepository _caseRepository;
     private readonly IReportRepository _reportRepository;
     private readonly IAreaRepository _areaRepository;
     private readonly IIdentityUserRepository _userRepository;
     private readonly ModerationManager _moderationManager;
     private readonly ReportAttachmentManager _attachmentManager;
+    private readonly ISignalRepository _signalRepository;
+    private readonly SignalOptions _signalOptions;
 
     public ModerationAppService(
         IModerationCaseRepository caseRepository,
@@ -37,7 +45,9 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         IAreaRepository areaRepository,
         IIdentityUserRepository userRepository,
         ModerationManager moderationManager,
-        ReportAttachmentManager attachmentManager)
+        ReportAttachmentManager attachmentManager,
+        ISignalRepository signalRepository,
+        IOptions<SignalOptions> signalOptions)
     {
         _caseRepository = caseRepository;
         _reportRepository = reportRepository;
@@ -45,6 +55,8 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         _userRepository = userRepository;
         _moderationManager = moderationManager;
         _attachmentManager = attachmentManager;
+        _signalRepository = signalRepository;
+        _signalOptions = signalOptions.Value;
     }
 
     public virtual async Task<PagedResultDto<ModerationQueueItemDto>> GetQueueAsync(ModerationQueueInput input, CancellationToken cancellationToken = default)
@@ -83,6 +95,38 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         var report = await GetSubmittedAsync(id, cancellationToken);
         await _moderationManager.ApproveAsync(report, CurrentUser.GetId(), input.CategoryId, input.SubCategoryId, input.Note,
             input.SignalId, cancellationToken);
+        return await SaveAndMapAsync(report, cancellationToken);
+    }
+
+    public virtual async Task<ListResultDto<SignalCandidateDto>> GetSignalCandidatesAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var report = await GetSubmittedAsync(id, cancellationToken);
+        var current = await _signalRepository.FindActiveLinkAsync(report.Id, cancellationToken);
+        var candidates = await _signalRepository.GetCandidatesAsync(report.CategoryId, report.Location, _signalOptions.CandidateRadiusMeters,
+            Clock.Now.AddDays(-_signalOptions.CandidateWindowDays), MaxCandidates + 1, cancellationToken);
+        var others = candidates.Where(c => c.Signal.Id != current?.SignalId).Take(MaxCandidates).ToList();
+        var paths = await _areaRepository.GetDisplayPathsAsync(others.Select(c => c.Signal.AreaId), cancellationToken);
+        return new ListResultDto<SignalCandidateDto>(others.Select(c =>
+        {
+            var dto = SignalDtoMapper.Fill(new SignalCandidateDto(), c.Signal, paths.GetValueOrDefault(c.Signal.AreaId, ""));
+            dto.DistanceMeters = Math.Round(c.DistanceMeters);
+            return dto;
+        }).ToList());
+    }
+
+    [Authorize(ModerationPermissions.Manage)]
+    public virtual async Task<ModerationReportDto> MoveReportAsync(Guid id, MoveReportDto input, CancellationToken cancellationToken = default)
+    {
+        var report = await GetSubmittedAsync(id, cancellationToken);
+        await _moderationManager.MoveAsync(report, CurrentUser.GetId(), input.SignalId, cancellationToken);
+        return await SaveAndMapAsync(report, cancellationToken);
+    }
+
+    [Authorize(ModerationPermissions.Manage)]
+    public virtual async Task<ModerationReportDto> UnpublishAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default)
+    {
+        var report = await GetSubmittedAsync(id, cancellationToken);
+        await _moderationManager.UnpublishAsync(report, CurrentUser.GetId(), input.Reason, input.Note, cancellationToken);
         return await SaveAndMapAsync(report, cancellationToken);
     }
 
@@ -127,6 +171,7 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         var dto = ReportDtoMapper.Fill(new ModerationReportDto(), report, paths.GetValueOrDefault(report.AreaId, ""));
         dto.OwnerId = report.OwnerId;
         dto.OwnerUserName = userNames.GetValueOrDefault(report.OwnerId);
+        dto.SignalId = (await _signalRepository.FindActiveLinkAsync(report.Id, cancellationToken))?.SignalId;
         dto.Cases = cases.Select(c => new ModerationCaseDto
         {
             Id = c.Id,

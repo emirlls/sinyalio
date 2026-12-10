@@ -11,6 +11,9 @@ public class ModerationReportDto : MyReportDto
 
     public string? OwnerUserName { get; set; }
 
+    /// <summary>The signal the published report counts towards.</summary>
+    public Guid? SignalId { get; set; }
+
     /// <summary>Newest first.</summary>
     public List<ModerationCaseDto> Cases { get; set; } = [];
 }

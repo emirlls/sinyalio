@@ -1,0 +1,38 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Sinyalio.Dtos.Signals;
+using Sinyalio.Services.Signals;
+using Volo.Abp;
+using Volo.Abp.Application.Dtos;
+
+namespace Sinyalio.Controllers.Signals;
+
+[AllowAnonymous]
+[RemoteService(Name = SinyalioRemoteServiceConsts.RemoteServiceName)]
+[Area(SinyalioRemoteServiceConsts.ModuleName)]
+[Route(SinyalioRemoteServiceConsts.RoutePrefix + "/signals")]
+public class SignalController : SinyalioController, ISignalAppService
+{
+    private readonly ISignalAppService _signalAppService;
+
+    public SignalController(ISignalAppService signalAppService)
+    {
+        _signalAppService = signalAppService;
+    }
+
+    [HttpGet]
+    public Task<PagedResultDto<SignalSummaryDto>> GetListAsync([FromQuery] SignalListInput input, CancellationToken cancellationToken = default)
+        => _signalAppService.GetListAsync(input, cancellationToken);
+
+    [HttpGet("{id:guid}")]
+    public Task<SignalDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
+        => _signalAppService.GetAsync(id, cancellationToken);
+
+    [HttpGet("{id:guid}/reports")]
+    public Task<PagedResultDto<PublicSignalReportDto>> GetReportsAsync(Guid id, [FromQuery] PagedResultRequestDto input,
+        CancellationToken cancellationToken = default)
+        => _signalAppService.GetReportsAsync(id, input, cancellationToken);
+}
