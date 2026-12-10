@@ -84,6 +84,9 @@
     "Email:SignalStatus:Stabilizing": "Easing",
     "Email:SignalStatus:Resolved": "Resolved",
     "Email:SignalStatus:Monitoring": "Monitoring",
-    "Email:SignalStatus:Archived": "Archived"
+    "Email:SignalStatus:Archived": "Archived",
+    "Permission:Sinyalio.Signals": "Signals",
+    "Permission:Sinyalio.Signals.Default": "Follow signals",
+    "Permission:Sinyalio.Signals.Participate": "Confirm signals from one's own experience"
   }
 }

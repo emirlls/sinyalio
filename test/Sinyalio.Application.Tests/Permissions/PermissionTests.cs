@@ -1,3 +1,4 @@
+using Sinyalio.Permissions.Signals;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -62,6 +63,25 @@ public class PermissionTests : SinyalioApplicationTestBase
                     $"{endpointType.Name}.{endpoint.Name} uses an undefined permission.");
             }
         }
+    }
+
+    [Theory]
+    [InlineData(nameof(SignalParticipationController.ConfirmAsync))]
+    [InlineData(nameof(SignalParticipationController.RemoveConfirmationAsync))]
+    public void Confirming_a_signal_needs_the_participate_permission(string endpoint)
+    {
+        foreach (var type in new[] { typeof(SignalParticipationAppService), typeof(SignalParticipationController) })
+        {
+            type.GetMethod(endpoint)!.GetCustomAttributes<AuthorizeAttribute>().Select(a => a.Policy)
+                .ShouldContain(SignalPermissions.Participate, $"{type.Name}.{endpoint}");
+        }
+    }
+
+    [Fact]
+    public void Citizens_may_follow_and_confirm_signals()
+    {
+        SinyalioPermissions.GetCitizenPermissions().ShouldContain(SignalPermissions.Default);
+        SinyalioPermissions.GetCitizenPermissions().ShouldContain(SignalPermissions.Participate);
     }
 
     [Fact]

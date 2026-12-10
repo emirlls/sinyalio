@@ -25,6 +25,12 @@ public class SignalSummaryDto : EntityDto<Guid>
 
     public int ContributorCount { get; set; }
 
+    /// <summary>People who said they have the problem too.</summary>
+    public int ConfirmationCount { get; set; }
+
+    /// <summary>People who said the problem is gone.</summary>
+    public int ResolvedVoteCount { get; set; }
+
     public DateTime FirstObservedAt { get; set; }
 
     public DateTime LastObservedAt { get; set; }

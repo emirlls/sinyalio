@@ -18,6 +18,8 @@ public static class SignalDtoMapper
         dto.InstitutionStatus = signal.InstitutionStatus;
         dto.ReportCount = signal.ReportCount;
         dto.ContributorCount = signal.ContributorCount;
+        dto.ConfirmationCount = signal.ConfirmationCount;
+        dto.ResolvedVoteCount = signal.ResolvedVoteCount;
         dto.FirstObservedAt = signal.FirstObservedAt;
         dto.LastObservedAt = signal.LastObservedAt;
         return dto;

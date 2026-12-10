@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Sinyalio.Permissions.Moderation;
 using Sinyalio.Permissions.Reports;
+using Sinyalio.Permissions.Signals;
 using Volo.Abp.Reflection;
 
 namespace Sinyalio.Permissions;
@@ -16,10 +17,12 @@ public static class SinyalioPermissions
 {
     public const string Prefix = "Sinyalio";
 
-    private static readonly Type[] FeaturePermissionTypes = [typeof(ReportPermissions), typeof(ModerationPermissions)];
+    private static readonly Type[] FeaturePermissionTypes = [typeof(ReportPermissions), typeof(SignalPermissions), typeof(ModerationPermissions)];
 
     /// <summary>What every registered user needs to report and follow problems.</summary>
-    private static readonly string[] CitizenPermissions = [ReportPermissions.Default, ReportPermissions.Manage];
+    private static readonly string[] CitizenPermissions = [
+        ReportPermissions.Default, ReportPermissions.Manage, SignalPermissions.Default, SignalPermissions.Participate
+    ];
 
     /// <summary>What moderators need on top of the citizen permissions.</summary>
     private static readonly string[] ModeratorPermissions = [ModerationPermissions.Default, ModerationPermissions.Manage];

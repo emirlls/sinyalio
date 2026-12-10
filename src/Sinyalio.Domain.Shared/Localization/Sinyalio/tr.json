@@ -84,6 +84,9 @@
     "Email:SignalStatus:Stabilizing": "Azalıyor",
     "Email:SignalStatus:Resolved": "Çözüldü",
     "Email:SignalStatus:Monitoring": "İzleniyor",
-    "Email:SignalStatus:Archived": "Arşivlendi"
+    "Email:SignalStatus:Archived": "Arşivlendi",
+    "Permission:Sinyalio.Signals": "Sinyaller",
+    "Permission:Sinyalio.Signals.Default": "Sinyalleri takip etme",
+    "Permission:Sinyalio.Signals.Participate": "Sinyalleri kendi deneyimiyle doğrulama"
   }
 }
