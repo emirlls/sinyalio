@@ -1,3 +1,4 @@
+using Sinyalio.Constants;
 using Sinyalio.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp;
@@ -13,6 +14,10 @@ public static class SinyalioDbContextModelCreatingExtensions
     public static void ConfigureSinyalio(this ModelBuilder builder)
     {
         Check.NotNull(builder, nameof(builder));
+
+        // Spatial queries (report locations, area boundaries) and trigram text similarity (matching suggestions).
+        builder.HasPostgresExtension(DatabaseConstants.Extensions.PostGis);
+        builder.HasPostgresExtension(DatabaseConstants.Extensions.Trigram);
 
         builder.ApplyConfigurationsFromAssembly(typeof(SinyalioDbContext).Assembly);
         builder.ApplySnakeCaseNaming(SinyalioDbProperties.DbSchema);

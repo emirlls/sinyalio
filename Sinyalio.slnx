@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/host/">
+    <Project Path="host/Sinyalio.HttpApi.Host/Sinyalio.HttpApi.Host.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Sinyalio.Domain.Shared/Sinyalio.Domain.Shared.csproj" />
     <Project Path="src/Sinyalio.Domain/Sinyalio.Domain.csproj" />
