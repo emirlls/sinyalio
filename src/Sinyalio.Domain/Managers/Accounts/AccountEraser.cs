@@ -1,3 +1,4 @@
+using Sinyalio.Managers.Organizations;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,7 +15,8 @@ namespace Sinyalio.Managers.Accounts;
 
 /// <summary>
 /// Removes what a person left on the platform when they delete their account (product spec §13.2): their reports are
-/// taken out of their signals and redacted, their confirmations, follows and notifications deleted. The identity
+/// taken out of their signals and redacted, their confirmations, follows and notifications deleted, their
+/// organization memberships ended. The identity
 /// account itself is removed by the caller.
 /// </summary>
 public class AccountEraser : DomainService
@@ -26,6 +28,7 @@ public class AccountEraser : DomainService
     private readonly IRepository<Notification, Guid> _notificationRepository;
     private readonly IRepository<NotificationPreference, Guid> _preferenceRepository;
     private readonly IStringLocalizer<SinyalioResource> _localizer;
+    private readonly OrganizationMembershipManager _membershipManager;
 
     public AccountEraser(
         IReportRepository reportRepository,
@@ -34,8 +37,10 @@ public class AccountEraser : DomainService
         ReportAttachmentManager attachmentManager,
         IRepository<Notification, Guid> notificationRepository,
         IRepository<NotificationPreference, Guid> preferenceRepository,
-        IStringLocalizer<SinyalioResource> localizer)
+        IStringLocalizer<SinyalioResource> localizer,
+        OrganizationMembershipManager membershipManager)
     {
+        _membershipManager = membershipManager;
         _reportRepository = reportRepository;
         _signalLinkManager = signalLinkManager;
         _participationManager = participationManager;
@@ -47,6 +52,8 @@ public class AccountEraser : DomainService
 
     public async Task EraseAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        // First: it may refuse (the last owner of an organization), and then nothing else may have changed.
+        await _membershipManager.LeaveAllAsync(userId, cancellationToken);
         var reports = await _reportRepository.GetListAsync(r => r.OwnerId == userId, includeDetails: true, cancellationToken);
         foreach (var report in reports)
         {

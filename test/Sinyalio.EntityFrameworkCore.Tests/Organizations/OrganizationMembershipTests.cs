@@ -3,7 +3,9 @@ using System.Threading.Tasks;
 using Shouldly;
 using Sinyalio.Constants;
 using Sinyalio.Dtos.Organizations;
+using Sinyalio.Dtos.Me;
 using Sinyalio.Enums;
+using Sinyalio.Services.Me;
 using Volo.Abp;
 using Xunit;
 
@@ -100,5 +102,39 @@ public class OrganizationMembershipTests : OrganizationTestBase
         duplicate.Code.ShouldBe(ExceptionCodes.Organization.AreaAlreadyInScope);
         var areas = await InOrganizationAsync(tenantId, owner, () => Areas.GetListAsync());
         areas.Items.Single().AreaId.ShouldBe(data.City.City.Id);
+    }
+
+    private Task DeleteAccountAsync(Person person) => AsUserAsync(person.User, () =>
+        GetRequiredService<IMyAccountAppService>().DeleteAsync(new DeleteMyAccountDto { Password = "Passw0rd!x" }));
+
+    [Fact]
+    public async Task Deleting_an_account_ends_the_person_s_memberships()
+    {
+        var owner = await ConfirmedPersonAsync();
+        var analyst = await ConfirmedPersonAsync();
+        var tenantId = await OrganizationOwnedByAsync(owner);
+        await AddMemberAsync(tenantId, owner, analyst, OrganizationRole.Analyst);
+
+        await DeleteAccountAsync(analyst);
+
+        var members = await InOrganizationAsync(tenantId, owner, () => Members.GetListAsync());
+        members.Items.Select(m => m.UserId).ShouldBe([owner.User.Id]);
+        var memberships = GetRequiredService<Volo.Abp.Domain.Repositories.IRepository<Sinyalio.Entities.Organizations.OrganizationMembership, System.Guid>>();
+        using (GetRequiredService<Volo.Abp.MultiTenancy.ICurrentTenant>().Change(tenantId))
+        {
+            (await WithUnitOfWorkAsync(() => memberships.GetListAsync(m => m.UserId == analyst.User.Id))).Single().IsActive.ShouldBeFalse();
+        }
+    }
+
+    [Fact]
+    public async Task The_last_owner_of_an_organization_cannot_delete_their_account()
+    {
+        var owner = await ConfirmedPersonAsync();
+        await OrganizationOwnedByAsync(owner);
+
+        var error = await Should.ThrowAsync<BusinessException>(() => DeleteAccountAsync(owner));
+
+        error.Code.ShouldBe(ExceptionCodes.Account.LastOrganizationOwner);
+        (await AsUserAsync(owner.User, () => MyOrganizations.GetListAsync())).Items.ShouldHaveSingleItem();
     }
 }

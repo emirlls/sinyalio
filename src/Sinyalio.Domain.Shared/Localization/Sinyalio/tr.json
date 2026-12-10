@@ -121,6 +121,7 @@
     "Permission:Sinyalio.OrganizationInsights.Export": "CSV dışa aktarma",
     "Permission:Sinyalio.InstitutionActions": "Müdahale kayıtları",
     "Permission:Sinyalio.InstitutionActions.Default": "Kayıtları görme",
-    "Permission:Sinyalio.InstitutionActions.Manage": "Kayıt girme"
+    "Permission:Sinyalio.InstitutionActions.Manage": "Kayıt girme",
+    "Sinyalio:Account:004": "Bir kurumun son sahibisiniz. Hesabınızı silmeden önce sahipliği başka bir üyeye devredin."
   }
 }

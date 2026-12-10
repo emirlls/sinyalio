@@ -6,6 +6,8 @@ using Sinyalio.Constants;
 using Sinyalio.Entities.Organizations;
 using Sinyalio.Enums;
 using Volo.Abp;
+using Volo.Abp.Data;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 
@@ -15,10 +17,40 @@ namespace Sinyalio.Managers.Organizations;
 public class OrganizationMembershipManager : DomainService
 {
     private readonly IRepository<OrganizationMembership, Guid> _membershipRepository;
+    private readonly IDataFilter _dataFilter;
 
-    public OrganizationMembershipManager(IRepository<OrganizationMembership, Guid> membershipRepository)
+    public OrganizationMembershipManager(IRepository<OrganizationMembership, Guid> membershipRepository, IDataFilter dataFilter)
     {
         _membershipRepository = membershipRepository;
+        _dataFilter = dataFilter;
+    }
+
+    /// <summary>
+    /// Ends every membership of a person who deletes their account. Refuses, changing nothing, while they are the
+    /// last owner of an organization: it would be left with nobody to manage it.
+    /// </summary>
+    public async Task LeaveAllAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        using (_dataFilter.Disable<IMultiTenant>())
+        {
+            var memberships = await _membershipRepository.GetListAsync(m => m.UserId == userId && m.IsActive, cancellationToken: cancellationToken);
+            foreach (var owned in memberships.Where(m => m.Role == OrganizationRole.Owner))
+            {
+                var others = await _membershipRepository.CountAsync(m => m.TenantId == owned.TenantId && m.IsActive &&
+                    m.Role == OrganizationRole.Owner && m.Id != owned.Id, cancellationToken);
+                if (others == 0)
+                {
+                    throw new BusinessException(ExceptionCodes.Account.LastOrganizationOwner);
+                }
+            }
+
+            foreach (var membership in memberships)
+            {
+                membership.Deactivate();
+            }
+
+            await _membershipRepository.UpdateManyAsync(memberships, autoSave: true, cancellationToken);
+        }
     }
 
     /// <summary>Adds the user, or brings back a member who was removed.</summary>

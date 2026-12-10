@@ -13,6 +13,7 @@ public static class ExceptionCodes
         public const string InvalidEmailConfirmationLink = $"{CodePrefix}001";
         public const string StaffCannotDeleteThemselves = $"{CodePrefix}002";
         public const string WrongPassword = $"{CodePrefix}003";
+        public const string LastOrganizationOwner = $"{CodePrefix}004";
     }
 
     public static class Organization
