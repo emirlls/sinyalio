@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using Sinyalio.Entities.Categories;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -10,4 +12,5 @@ namespace Sinyalio.EntityFrameworkCore;
 [ConnectionStringName(SinyalioDbProperties.ConnectionStringName)]
 public interface ISinyalioDbContext : IEfCoreDbContext
 {
+    DbSet<Category> Categories { get; }
 }

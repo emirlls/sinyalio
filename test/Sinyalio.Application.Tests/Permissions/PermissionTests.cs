@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
 using Shouldly;
+using Sinyalio.Controllers.Categories;
+using Sinyalio.Services.Categories;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Localization;
 using Xunit;
@@ -15,7 +17,7 @@ namespace Sinyalio.Permissions;
 public class PermissionTests : SinyalioApplicationTestBase
 {
     /// <summary>Endpoints that are public on purpose: every method of these, and only these, is anonymous.</summary>
-    private static readonly HashSet<Type> PublicEndpointTypes = [];
+    private static readonly HashSet<Type> PublicEndpointTypes = [typeof(CategoryAppService), typeof(CategoryController)];
 
     private static IReadOnlyList<Type> GetEndpointTypes()
     {

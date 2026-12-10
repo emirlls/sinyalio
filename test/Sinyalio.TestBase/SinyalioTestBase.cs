@@ -40,6 +40,15 @@ public abstract class SinyalioTestBase<TStartupModule> : AbpIntegratedTest<TStar
         }
     }
 
+    protected virtual Task WithUnitOfWorkAsync(Func<Task> action)
+    {
+        return WithUnitOfWorkAsync(async () =>
+        {
+            await action();
+            return true;
+        });
+    }
+
     protected virtual async Task<TResult> WithUnitOfWorkAsync<TResult>(Func<Task<TResult>> func)
     {
         using var scope = ServiceProvider.CreateScope();

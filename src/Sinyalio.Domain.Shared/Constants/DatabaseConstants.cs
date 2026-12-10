@@ -11,6 +11,12 @@ public static class DatabaseConstants
     /// <summary>Unbounded PostgreSQL text column, used for JSON documents and long free text.</summary>
     public const string TextColumnType = "text";
 
+    public static class Tables
+    {
+        public const string Categories = "categories";
+        public const string Areas = "areas";
+    }
+
     /// <summary>PostgreSQL extensions the model needs: spatial queries and trigram text similarity.</summary>
     public static class Extensions
     {

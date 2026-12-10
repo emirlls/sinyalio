@@ -12,4 +12,10 @@ public static class ExceptionCodes
         private const string CodePrefix = $"{Prefix}Account:";
         public const string InvalidEmailConfirmationLink = $"{CodePrefix}001";
     }
+
+    public static class Category
+    {
+        private const string CodePrefix = $"{Prefix}Category:";
+        public const string InvalidSlug = $"{CodePrefix}001";
+    }
 }
