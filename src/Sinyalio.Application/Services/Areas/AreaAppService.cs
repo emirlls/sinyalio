@@ -64,6 +64,8 @@ public class AreaAppService : SinyalioAppService, IAreaAppService
         ParentId = area.ParentId,
         Type = area.Type,
         Name = area.Name,
-        DisplayPath = area.DisplayPath
+        DisplayPath = area.DisplayPath,
+        Latitude = area.Center?.Y,
+        Longitude = area.Center?.X
     };
 }

@@ -14,4 +14,9 @@ public class AreaDto : EntityDto<Guid>
 
     /// <summary>The name with its parents, e.g. "Moda Mahallesi, Kadıköy, İstanbul".</summary>
     public string DisplayPath { get; set; } = default!;
+
+    /// <summary>A point inside the area (WGS 84), where a map centres on it.</summary>
+    public double? Latitude { get; set; }
+
+    public double? Longitude { get; set; }
 }

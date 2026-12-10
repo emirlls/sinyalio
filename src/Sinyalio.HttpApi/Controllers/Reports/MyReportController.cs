@@ -3,9 +3,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Sinyalio.Constants;
 using Sinyalio.Dtos.Reports;
 using Sinyalio.Permissions.Reports;
+using Sinyalio.RateLimiting;
 using Sinyalio.Services.Reports;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -36,27 +38,32 @@ public class MyReportController : SinyalioController, IMyReportAppService
 
     [HttpPost]
     [Authorize(ReportPermissions.Manage)]
+    [EnableRateLimiting(RateLimitPolicies.ReportWrites)]
     public Task<MyReportDto> CreateAsync(ReportSaveDto input, CancellationToken cancellationToken = default)
         => _myReportAppService.CreateAsync(input, cancellationToken);
 
     [HttpPut("{id:guid}")]
     [Authorize(ReportPermissions.Manage)]
+    [EnableRateLimiting(RateLimitPolicies.ReportWrites)]
     public Task<MyReportDto> UpdateAsync(Guid id, ReportSaveDto input, CancellationToken cancellationToken = default)
         => _myReportAppService.UpdateAsync(id, input, cancellationToken);
 
     [HttpDelete("{id:guid}")]
     [Authorize(ReportPermissions.Manage)]
+    [EnableRateLimiting(RateLimitPolicies.ReportWrites)]
     public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
         => _myReportAppService.DeleteAsync(id, cancellationToken);
 
     [HttpPost("{id:guid}/submit")]
     [Authorize(ReportPermissions.Manage)]
+    [EnableRateLimiting(RateLimitPolicies.ReportWrites)]
     public Task<MyReportDto> SubmitAsync(Guid id, CancellationToken cancellationToken = default)
         => _myReportAppService.SubmitAsync(id, cancellationToken);
 
     /// <summary>Adds a photo to a draft from multipart form field <c>file</c>.</summary>
     [HttpPost("{id:guid}/attachments")]
     [Authorize(ReportPermissions.Manage)]
+    [EnableRateLimiting(RateLimitPolicies.ReportWrites)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(ReportConstants.AttachmentRequestSizeLimitInBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = ReportConstants.AttachmentRequestSizeLimitInBytes)]
@@ -65,6 +72,7 @@ public class MyReportController : SinyalioController, IMyReportAppService
 
     [HttpDelete("{id:guid}/attachments/{attachmentId:guid}")]
     [Authorize(ReportPermissions.Manage)]
+    [EnableRateLimiting(RateLimitPolicies.ReportWrites)]
     public Task DeleteAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default)
         => _myReportAppService.DeleteAttachmentAsync(id, attachmentId, cancellationToken);
 
@@ -74,6 +82,7 @@ public class MyReportController : SinyalioController, IMyReportAppService
 
     [HttpPost("{id:guid}/withdraw")]
     [Authorize(ReportPermissions.Manage)]
+    [EnableRateLimiting(RateLimitPolicies.ReportWrites)]
     public Task<MyReportDto> WithdrawAsync(Guid id, CancellationToken cancellationToken = default)
         => _myReportAppService.WithdrawAsync(id, cancellationToken);
 }

@@ -38,6 +38,8 @@ public class AreaAppServiceTests : SinyalioIntegrationTestBase
         district.ParentId.ShouldBe(data.City.Id);
         district.Type.ShouldBe(AreaType.District);
         district.DisplayPath.ShouldBe(data.District.DisplayPath);
+        district.Latitude.ShouldBe(data.Latitude);
+        district.Longitude.ShouldBe(data.Longitude);
     }
 
     [Theory]

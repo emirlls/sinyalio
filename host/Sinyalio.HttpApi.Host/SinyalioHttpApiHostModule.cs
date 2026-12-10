@@ -2,14 +2,20 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Principal;
+using System.Threading.RateLimiting;
+using System.Threading.Tasks;
 using Sinyalio.Constants;
 using Sinyalio.EntityFrameworkCore;
 using Sinyalio.HealthChecks;
+using Sinyalio.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,11 +44,11 @@ using Volo.Abp.MultiTenancy;
 using Volo.Abp.OpenIddict;
 using Volo.Abp.OpenIddict.EntityFrameworkCore;
 using Volo.Abp.PermissionManagement;
+using Volo.Abp.Security.Claims;
 using Volo.Abp.PermissionManagement.EntityFrameworkCore;
 using Volo.Abp.PermissionManagement.HttpApi;
 using Volo.Abp.PermissionManagement.Identity;
 using Volo.Abp.PermissionManagement.OpenIddict;
-using Volo.Abp.Security.Claims;
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
 using Volo.Abp.Swashbuckle;
 using Volo.Abp.TenantManagement;
@@ -138,6 +144,7 @@ public class SinyalioHttpApiHostModule : AbpModule
         ConfigureDataProtection(context, configuration);
         ConfigureSwagger(context);
         ConfigureCors(context, configuration);
+        ConfigureRateLimiting(context, configuration);
         ConfigureHealthChecks(context);
         ConfigureAuditing();
     }
@@ -225,6 +232,31 @@ public class SinyalioHttpApiHostModule : AbpModule
     }
 
     /// <summary>Exact origins only; the client authenticates with a bearer header, so credentials stay disallowed.</summary>
+    /// <summary>
+    /// Per-user limits on write endpoints (spec §7.4), on top of the daily report limit in the domain. One API instance
+    /// keeps the counters in memory (REFERENCE_MAPPING C2).
+    /// </summary>
+    private static void ConfigureRateLimiting(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        var permitLimit = configuration.GetValue("RateLimiting:ReportWritesPerMinute", 10);
+        context.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(RateLimitPolicies.ReportWrites, http => RateLimitPartition.GetFixedWindowLimiter(
+                http.User.FindUserId()?.ToString() ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1) }));
+            options.OnRejected = (rejected, _) =>
+            {
+                if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                {
+                    rejected.HttpContext.Response.Headers.RetryAfter = ((int)retryAfter.TotalSeconds).ToString();
+                }
+
+                return ValueTask.CompletedTask;
+            };
+        });
+    }
+
     private static void ConfigureCors(ServiceConfigurationContext context, IConfiguration configuration)
     {
         context.Services.AddCors(options =>
@@ -294,6 +326,7 @@ public class SinyalioHttpApiHostModule : AbpModule
         app.UseUnitOfWork();
         app.UseDynamicClaims();
         app.UseAuthorization();
+        app.UseRateLimiter();
 
         // The API reference is a development aid; production does not advertise its surface.
         if (env.IsDevelopment())
