@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Principal;
 using System.Threading.RateLimiting;
 using System.Threading.Tasks;
+using Sinyalio.UnitOfWork;
 using Sinyalio.Constants;
 using Sinyalio.EntityFrameworkCore;
 using Sinyalio.HealthChecks;
@@ -323,7 +324,8 @@ public class SinyalioHttpApiHostModule : AbpModule
         app.UseAuthentication();
         app.UseAbpOpenIddictValidation();
         app.UseMultiTenancy();
-        app.UseUnitOfWork();
+        // Not app.UseUnitOfWork(): see RequestUnitOfWorkMiddleware for why the commit must outlive the client.
+        app.UseMiddleware<RequestUnitOfWorkMiddleware>();
         app.UseDynamicClaims();
         app.UseAuthorization();
         app.UseRateLimiter();
