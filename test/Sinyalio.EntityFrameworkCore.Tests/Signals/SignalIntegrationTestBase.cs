@@ -51,10 +51,10 @@ public abstract class SignalIntegrationTestBase : SinyalioIntegrationTestBase
 
     /// <summary>A submitted report <paramref name="northMeters"/> north of the test point.</summary>
     protected async Task<Report> SubmittedAsync(Arranged data, Guid? owner = null, double northMeters = 0, Category? category = null,
-        int observedDaysAgo = 1)
+        int observedDaysAgo = 1, string title = "Sokak lambası yanmıyor")
     {
         var draft = await WithUnitOfWorkAsync(() => ReportManager.CreateDraftAsync(owner ?? Guid.NewGuid(), new ReportDraftInput(
-            "Sokak lambası yanmıyor", "Üç gündür akşamları sokak karanlık.", (category ?? data.Lighting).Id, null,
+            title, "Üç gündür akşamları sokak karanlık.", (category ?? data.Lighting).Id, null,
             DateTime.UtcNow.AddDays(-observedDaysAgo), ReportVisibility.Public,
             data.City.Latitude + northMeters / 100 * DegreesPer100Meters, data.City.Longitude)));
         await WithUnitOfWorkAsync(async () => await ReportManager.SubmitAsync(await Reports.GetAsync(draft.Id)));

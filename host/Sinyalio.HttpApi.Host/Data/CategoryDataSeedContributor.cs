@@ -45,6 +45,23 @@ public class CategoryDataSeedContributor : IDataSeedContributor, ITransientDepen
             new SeedCategory("sewage", "waves", false)),
     ];
 
+    /// <summary>
+    /// Matching ranges that differ from the platform default (spec §7.1: a street light is matched by its spot, an
+    /// outage by its district). Set when a category is created; moderators tune them afterwards.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, (double RadiusMeters, int WindowDays)> MatchingRanges =
+        new Dictionary<string, (double, int)>
+        {
+            ["street-light"] = (150, 14),
+            ["pothole"] = (100, 30),
+            ["sidewalk"] = (100, 30),
+            ["internet-outage"] = (2000, 3),
+            ["mobile-coverage"] = (2000, 7),
+            ["water-outage"] = (1500, 3),
+            ["public-transport-delay"] = (1000, 7),
+            ["garbage-collection"] = (300, 7)
+        };
+
     private readonly ICategoryRepository _categoryRepository;
     private readonly IGuidGenerator _guidGenerator;
 
@@ -87,6 +104,11 @@ public class CategoryDataSeedContributor : IDataSeedContributor, ITransientDepen
         }
 
         category = new Category(_guidGenerator.Create(), seed.Slug, parentId, seed.Icon, sortOrder, seed.IsSensitive);
+        if (MatchingRanges.TryGetValue(seed.Slug, out var range))
+        {
+            category.SetMatching(range.RadiusMeters, range.WindowDays);
+        }
+
         await _categoryRepository.InsertAsync(category, autoSave: true);
         existing[seed.Slug] = category;
         return category;

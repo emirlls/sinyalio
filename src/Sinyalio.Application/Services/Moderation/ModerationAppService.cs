@@ -14,6 +14,7 @@ using Sinyalio.Repositories.Moderation;
 using Sinyalio.Repositories.Reports;
 using Sinyalio.Repositories.Signals;
 using Sinyalio.Managers.Signals;
+using Sinyalio.Managers.Signals.Matching;
 using Sinyalio.Services.Signals;
 using Microsoft.Extensions.Options;
 using Sinyalio.Services.Reports;
@@ -37,6 +38,7 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
     private readonly ModerationManager _moderationManager;
     private readonly ReportAttachmentManager _attachmentManager;
     private readonly ISignalRepository _signalRepository;
+    private readonly SignalMatcher _signalMatcher;
     private readonly SignalOptions _signalOptions;
 
     public ModerationAppService(
@@ -47,6 +49,7 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         ModerationManager moderationManager,
         ReportAttachmentManager attachmentManager,
         ISignalRepository signalRepository,
+        SignalMatcher signalMatcher,
         IOptions<SignalOptions> signalOptions)
     {
         _caseRepository = caseRepository;
@@ -56,6 +59,7 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         _moderationManager = moderationManager;
         _attachmentManager = attachmentManager;
         _signalRepository = signalRepository;
+        _signalMatcher = signalMatcher;
         _signalOptions = signalOptions.Value;
     }
 
@@ -102,14 +106,18 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
     {
         var report = await GetSubmittedAsync(id, cancellationToken);
         var current = await _signalRepository.FindActiveLinkAsync(report.Id, cancellationToken);
-        var candidates = await _signalRepository.GetCandidatesAsync(report.CategoryId, report.Location, _signalOptions.CandidateRadiusMeters,
-            Clock.Now.AddDays(-_signalOptions.CandidateWindowDays), MaxCandidates + 1, cancellationToken);
-        var others = candidates.Where(c => c.Signal.Id != current?.SignalId).Take(MaxCandidates).ToList();
+        var matches = await _signalMatcher.FindAsync(new MatchQuery(report.CategoryId, report.SubCategoryId, report.Location, report.Title), MaxCandidates + 1,
+            cancellationToken);
+        var others = matches.Where(m => m.Signal.Id != current?.SignalId).Take(MaxCandidates).ToList();
         var paths = await _areaRepository.GetDisplayPathsAsync(others.Select(c => c.Signal.AreaId), cancellationToken);
         return new ListResultDto<SignalCandidateDto>(others.Select(c =>
         {
             var dto = SignalDtoMapper.Fill(new SignalCandidateDto(), c.Signal, paths.GetValueOrDefault(c.Signal.AreaId, ""));
             dto.DistanceMeters = Math.Round(c.DistanceMeters);
+            dto.DaysSinceLastSeen = (int)c.DaysSinceLastSeen;
+            dto.TextSimilarity = Math.Round(c.TextSimilarity, 2);
+            dto.Score = Math.Round(c.Score, 2);
+            dto.IsSuggested = c == others[0] && c.Score >= _signalOptions.SuggestedMatchScore;
             return dto;
         }).ToList());
     }

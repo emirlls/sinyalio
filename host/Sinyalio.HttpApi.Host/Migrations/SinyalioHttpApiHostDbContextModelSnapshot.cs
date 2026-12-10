@@ -186,6 +186,14 @@ namespace Sinyalio.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("last_modifier_id");
 
+                    b.Property<double?>("MatchRadiusMeters")
+                        .HasColumnType("double precision")
+                        .HasColumnName("match_radius_meters");
+
+                    b.Property<int?>("MatchWindowDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("match_window_days");
+
                     b.Property<Guid?>("ParentId")
                         .HasColumnType("uuid")
                         .HasColumnName("parent_id");
