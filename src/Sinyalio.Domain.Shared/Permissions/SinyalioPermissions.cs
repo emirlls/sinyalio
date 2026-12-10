@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Sinyalio.Permissions.Categories;
 using Sinyalio.Permissions.Moderation;
+using Sinyalio.Permissions.Privacy;
 using Sinyalio.Permissions.Reports;
 using Sinyalio.Permissions.Signals;
 using Volo.Abp.Reflection;
@@ -18,16 +19,18 @@ public static class SinyalioPermissions
 {
     public const string Prefix = "Sinyalio";
 
-    private static readonly Type[] FeaturePermissionTypes = [typeof(ReportPermissions), typeof(SignalPermissions), typeof(ModerationPermissions), typeof(CategoryPermissions)];
+    private static readonly Type[] FeaturePermissionTypes = [typeof(ReportPermissions), typeof(SignalPermissions), typeof(ModerationPermissions), typeof(CategoryPermissions), typeof(PrivacyPermissions)];
 
     /// <summary>What every registered user needs to report and follow problems.</summary>
     private static readonly string[] CitizenPermissions = [
-        ReportPermissions.Default, ReportPermissions.Manage, SignalPermissions.Default, SignalPermissions.Participate
+        ReportPermissions.Default, ReportPermissions.Manage, SignalPermissions.Default, SignalPermissions.Participate,
+        PrivacyPermissions.Default, PrivacyPermissions.Delete
     ];
 
     /// <summary>What moderators need on top of the citizen permissions.</summary>
     private static readonly string[] ModeratorPermissions = [
-        ModerationPermissions.Default, ModerationPermissions.Manage, CategoryPermissions.Default, CategoryPermissions.Manage
+        ModerationPermissions.Default, ModerationPermissions.Manage, CategoryPermissions.Default, CategoryPermissions.Manage,
+        PrivacyPermissions.Default
     ];
 
     public static IReadOnlyList<string> GetAll()

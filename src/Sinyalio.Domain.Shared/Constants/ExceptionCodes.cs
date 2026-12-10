@@ -11,6 +11,8 @@ public static class ExceptionCodes
     {
         private const string CodePrefix = $"{Prefix}Account:";
         public const string InvalidEmailConfirmationLink = $"{CodePrefix}001";
+        public const string StaffCannotDeleteThemselves = $"{CodePrefix}002";
+        public const string WrongPassword = $"{CodePrefix}003";
     }
 
     public static class Category

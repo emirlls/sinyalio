@@ -1,3 +1,5 @@
+using Sinyalio.Repositories.Signals;
+using System.Linq;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -23,13 +25,16 @@ public class SignalParticipationManager : DomainService
     private readonly IRepository<SignalFollow, Guid> _followRepository;
     private readonly IRepository<SignalEvent, Guid> _signalEventRepository;
     private readonly SignalCalculator _calculator;
+    private readonly ISignalRepository _signalRepository;
 
     public SignalParticipationManager(
         IRepository<SignalConfirmation, Guid> confirmationRepository,
         IRepository<SignalFollow, Guid> followRepository,
         IRepository<SignalEvent, Guid> signalEventRepository,
-        SignalCalculator calculator)
+        SignalCalculator calculator,
+        ISignalRepository signalRepository)
     {
+        _signalRepository = signalRepository;
         _confirmationRepository = confirmationRepository;
         _followRepository = followRepository;
         _signalEventRepository = signalEventRepository;
@@ -96,6 +101,19 @@ public class SignalParticipationManager : DomainService
         if (follow is not null)
         {
             await _followRepository.DeleteAsync(follow, autoSave: true, cancellationToken);
+        }
+    }
+
+    /// <summary>Takes a person out of every signal they confirmed or followed, as when they delete their account.</summary>
+    public async Task ForgetAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var confirmations = await _confirmationRepository.GetListAsync(c => c.UserId == userId, cancellationToken: cancellationToken);
+        await _confirmationRepository.DeleteManyAsync(confirmations, autoSave: true, cancellationToken);
+        await _followRepository.DeleteAsync(f => f.UserId == userId, autoSave: true, cancellationToken);
+        foreach (var signalId in confirmations.Select(c => c.SignalId).Distinct())
+        {
+            await RecordAsync(signalId, SignalEventType.ConfirmationRemoved, userId, cancellationToken);
+            await _calculator.RecalculateAsync(await _signalRepository.GetAsync(signalId, cancellationToken: cancellationToken), cancellationToken);
         }
     }
 

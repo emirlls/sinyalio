@@ -91,6 +91,12 @@
     "Sinyalio:Category:002": "Eşleştirme mesafesi 25–5000 metre, süre 1–90 gün arasında olmalıdır.",
     "Permission:Sinyalio.Categories": "Kategoriler",
     "Permission:Sinyalio.Categories.Default": "Eşleştirme ayarlarını görme",
-    "Permission:Sinyalio.Categories.Manage": "Eşleştirme ayarlarını değiştirme"
+    "Permission:Sinyalio.Categories.Manage": "Eşleştirme ayarlarını değiştirme",
+    "Sinyalio:Account:002": "Moderatör ve yönetici hesapları buradan silinemez; bir yöneticiye başvurun.",
+    "Sinyalio:Account:003": "Parola doğru değil.",
+    "Permission:Sinyalio.Privacy": "Gizlilik",
+    "Permission:Sinyalio.Privacy.Default": "Kendi verilerini indirme",
+    "Permission:Sinyalio.Privacy.Delete": "Kendi hesabını silme",
+    "Report:ErasedTitle": "Silinen bildirim"
   }
 }

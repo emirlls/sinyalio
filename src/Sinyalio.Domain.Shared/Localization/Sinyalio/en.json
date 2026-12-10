@@ -91,6 +91,12 @@
     "Sinyalio:Category:002": "The matching distance must be 25–5000 meters and the window 1–90 days.",
     "Permission:Sinyalio.Categories": "Categories",
     "Permission:Sinyalio.Categories.Default": "See matching settings",
-    "Permission:Sinyalio.Categories.Manage": "Change matching settings"
+    "Permission:Sinyalio.Categories.Manage": "Change matching settings",
+    "Sinyalio:Account:002": "Moderator and administrator accounts cannot be deleted here; ask an administrator.",
+    "Sinyalio:Account:003": "The password is not correct.",
+    "Permission:Sinyalio.Privacy": "Privacy",
+    "Permission:Sinyalio.Privacy.Default": "Download own data",
+    "Permission:Sinyalio.Privacy.Delete": "Delete own account",
+    "Report:ErasedTitle": "Deleted report"
   }
 }

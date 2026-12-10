@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Security.Cryptography;
@@ -50,6 +51,15 @@ public class ReportAttachmentManager : DomainService
     {
         var attachment = report.RemoveAttachment(attachmentId) ?? throw new EntityNotFoundException(typeof(ReportAttachment), attachmentId);
         await _blobContainer.DeleteAsync(attachment.BlobName, cancellationToken);
+    }
+
+    /// <summary>Deletes the stored files of photos already taken off their report.</summary>
+    public async Task DeleteFilesAsync(IEnumerable<ReportAttachment> attachments, CancellationToken cancellationToken = default)
+    {
+        foreach (var attachment in attachments)
+        {
+            await _blobContainer.DeleteAsync(attachment.BlobName, cancellationToken);
+        }
     }
 
     public async Task<ReportAttachmentFile> GetAsync(Report report, Guid attachmentId, CancellationToken cancellationToken = default)

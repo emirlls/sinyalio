@@ -1,3 +1,6 @@
+using Sinyalio.Controllers.Me;
+using Sinyalio.Services.Me;
+using Sinyalio.Permissions.Privacy;
 using Sinyalio.Permissions.Categories;
 using Sinyalio.Permissions.Signals;
 using System;
@@ -86,6 +89,18 @@ public class PermissionTests : SinyalioApplicationTestBase
             type.GetMethod(nameof(CategoryMatchingAppService.UpdateAsync))!.GetCustomAttributes<AuthorizeAttribute>()
                 .Select(a => a.Policy).ShouldContain(CategoryPermissions.Manage, type.Name);
         }
+    }
+
+    [Fact]
+    public void Deleting_an_account_needs_the_privacy_delete_permission()
+    {
+        foreach (var type in new[] { typeof(MyAccountAppService), typeof(MyAccountController) })
+        {
+            type.GetMethod(nameof(MyAccountAppService.DeleteAsync))!.GetCustomAttributes<AuthorizeAttribute>()
+                .Select(a => a.Policy).ShouldContain(PrivacyPermissions.Delete, type.Name);
+        }
+
+        SinyalioPermissions.GetModeratorPermissions().ShouldNotContain(PrivacyPermissions.Delete);
     }
 
     [Fact]

@@ -99,6 +99,28 @@ public class Report : FullAuditedAggregateRoot<Guid>
     }
 
     /// <summary>Published: from now on it may count towards public signals.</summary>
+    /// <summary>
+    /// Forgets what the owner wrote when they delete their account (product spec §13.2): the text goes, the exact place
+    /// becomes the public one and the photos are taken off. The record stays for the moderation and signal history.
+    /// </summary>
+    /// <returns>The photos taken off, whose files the caller deletes.</returns>
+    public IReadOnlyList<ReportAttachment> Erase(string erasedTitle, DateTime now)
+    {
+        var removed = _attachments.ToList();
+        _attachments.Clear();
+        Title = erasedTitle;
+        Description = string.Empty;
+        Location = PublicLocation;
+        if (Status == ReportStatus.Submitted)
+        {
+            Status = ReportStatus.Withdrawn;
+            WithdrawnAt = now;
+            AddLocalEvent(new ReportWithdrawnEvent(Id));
+        }
+
+        return removed;
+    }
+
     public void Approve()
     {
         EnsurePending();
