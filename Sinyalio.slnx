@@ -10,10 +10,14 @@
     <Project Path="src/Sinyalio.EntityFrameworkCore/Sinyalio.EntityFrameworkCore.csproj" />
     <Project Path="src/Sinyalio.HttpApi/Sinyalio.HttpApi.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Sinyalio.AreaImport/Sinyalio.AreaImport.csproj" />
+  </Folder>
   <Folder Name="/test/">
     <Project Path="test/Sinyalio.TestBase/Sinyalio.TestBase.csproj" />
     <Project Path="test/Sinyalio.Domain.Tests/Sinyalio.Domain.Tests.csproj" />
     <Project Path="test/Sinyalio.Application.Tests/Sinyalio.Application.Tests.csproj" />
     <Project Path="test/Sinyalio.EntityFrameworkCore.Tests/Sinyalio.EntityFrameworkCore.Tests.csproj" />
+    <Project Path="test/Sinyalio.AreaImport.Tests/Sinyalio.AreaImport.Tests.csproj" />
   </Folder>
 </Solution>

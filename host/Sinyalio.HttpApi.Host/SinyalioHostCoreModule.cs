@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sinyalio.Account;
 using Sinyalio.Constants;
+using Sinyalio.Data.Areas;
 using Sinyalio.Emailing;
 using Sinyalio.EntityFrameworkCore;
 using Volo.Abp.Account;
@@ -69,6 +70,7 @@ public class SinyalioHostCoreModule : AbpModule
 
         ConfigureDatabase(context);
         ConfigureEmailing(context, configuration);
+        Configure<AreaSeedOptions>(configuration.GetSection("AreaSeed"));
     }
 
     private static void ConfigureDatabase(ServiceConfigurationContext context)

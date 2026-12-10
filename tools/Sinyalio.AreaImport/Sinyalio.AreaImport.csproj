@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Turns the OpenStreetMap boundaries downloaded by tools/osm/fetch-boundaries.sh into the area seed file of the API
+    (host/Sinyalio.HttpApi.Host/Data/Seed/areas.geojson.gz). Run by a developer when the boundaries are refreshed;
+    never at runtime.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Sinyalio.AreaImport</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NetTopologySuite" Version="2.6.0" />
+    <PackageReference Include="NetTopologySuite.IO.GeoJSON4STJ" Version="4.0.0" />
+    <PackageReference Include="OsmSharp" Version="6.2.0" />
+    <ProjectReference Include="..\..\src\Sinyalio.Domain.Shared\Sinyalio.Domain.Shared.csproj" />
+    <!-- The seed file format has one definition, shared with the API that reads it. -->
+    <Compile Include="..\..\host\Sinyalio.HttpApi.Host\Data\Areas\AreaSeedFile.cs" Link="AreaSeedFile.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sinyalio.AreaImport.Tests" />
+  </ItemGroup>
+
+</Project>
