@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Sinyalio.Dtos.Reports;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Content;
 
 namespace Sinyalio.Services.Reports;
 
@@ -24,4 +25,11 @@ public interface IMyReportAppService : IApplicationService
     Task<MyReportDto> SubmitAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<MyReportDto> WithdrawAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds a photo to a draft with its metadata removed.</summary>
+    Task<MyReportDto> AddAttachmentAsync(Guid id, ReportAttachmentUploadDto input, CancellationToken cancellationToken = default);
+
+    Task DeleteAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default);
+
+    Task<IRemoteStreamContent> GetAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default);
 }

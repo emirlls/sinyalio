@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sinyalio.Emailing;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.BackgroundWorkers;
+using Volo.Abp.BlobStoring;
+using Volo.Abp.BlobStoring.FileSystem;
 using Volo.Abp.Data;
 using Volo.Abp.Emailing;
 using Volo.Abp.Modularity;
@@ -24,6 +26,9 @@ public class SinyalioIntegrationTestModule : AbpModule
 {
     public const string ClientUrl = "https://sinyalio.test";
 
+    /// <summary>Blobs of this test run, apart from any other run.</summary>
+    public static readonly string BlobPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sinyalio-tests", Guid.NewGuid().ToString("N"));
+
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         Configure<AbpDbConnectionOptions>(options => options.ConnectionStrings.Default = PostgisFixture.ConnectionString);
@@ -39,5 +44,8 @@ public class SinyalioIntegrationTestModule : AbpModule
         context.Services.Replace(ServiceDescriptor.Singleton<IDynamicPermissionDefinitionStore, NullDynamicPermissionDefinitionStore>());
 
         context.Services.Replace(ServiceDescriptor.Singleton<IEmailSender, CapturingEmailSender>());
+
+        Configure<AbpBlobStoringOptions>(options => options.Containers.ConfigureDefault(container =>
+            container.UseFileSystem(fileSystem => fileSystem.BasePath = BlobPath)));
     }
 }

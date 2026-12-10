@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,8 @@ using Sinyalio.Emailing;
 using Sinyalio.Managers.Reports;
 using Sinyalio.EntityFrameworkCore;
 using Volo.Abp.Account;
+using Volo.Abp.BlobStoring;
+using Volo.Abp.BlobStoring.FileSystem;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.Emailing;
 using Volo.Abp.EntityFrameworkCore;
@@ -39,6 +42,7 @@ namespace Sinyalio;
 /// </summary>
 [DependsOn(
     typeof(SinyalioApplicationModule),
+    typeof(AbpBlobStoringFileSystemModule),
     typeof(SinyalioEntityFrameworkCoreModule),
     typeof(AbpEntityFrameworkCorePostgreSqlModule),
     typeof(AbpAccountApplicationModule),
@@ -71,6 +75,7 @@ public class SinyalioHostCoreModule : AbpModule
 
         ConfigureDatabase(context);
         ConfigureEmailing(context, configuration);
+        ConfigureBlobStoring(configuration);
         Configure<AreaSeedOptions>(configuration.GetSection("AreaSeed"));
         Configure<ReportOptions>(configuration.GetSection(ReportOptions.SectionName));
     }
@@ -115,5 +120,22 @@ public class SinyalioHostCoreModule : AbpModule
 #if DEBUG
         context.Services.Replace(ServiceDescriptor.Singleton<IEmailSender, NullEmailSender>());
 #endif
+    }
+
+    private void ConfigureBlobStoring(IConfiguration configuration)
+    {
+        var basePath = configuration["BlobStoring:FileSystemPath"];
+        if (string.IsNullOrWhiteSpace(basePath))
+        {
+            basePath = Path.Combine(AppContext.BaseDirectory, "data", "blobs");
+        }
+
+        Configure<AbpBlobStoringOptions>(options =>
+        {
+            options.Containers.ConfigureDefault(container =>
+            {
+                container.UseFileSystem(fileSystem => fileSystem.BasePath = basePath);
+            });
+        });
     }
 }

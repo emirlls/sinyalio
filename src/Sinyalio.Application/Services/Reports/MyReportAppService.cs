@@ -13,6 +13,7 @@ using Sinyalio.Repositories.Areas;
 using Sinyalio.Repositories.Reports;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.Content;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Users;
 
@@ -24,9 +25,15 @@ public class MyReportAppService : SinyalioAppService, IMyReportAppService
     private readonly IReportRepository _reportRepository;
     private readonly IAreaRepository _areaRepository;
     private readonly ReportManager _reportManager;
+    private readonly ReportAttachmentManager _attachmentManager;
 
-    public MyReportAppService(IReportRepository reportRepository, IAreaRepository areaRepository, ReportManager reportManager)
+    public MyReportAppService(
+        IReportRepository reportRepository,
+        IAreaRepository areaRepository,
+        ReportManager reportManager,
+        ReportAttachmentManager attachmentManager)
     {
+        _attachmentManager = attachmentManager;
         _reportRepository = reportRepository;
         _areaRepository = areaRepository;
         _reportManager = reportManager;
@@ -86,6 +93,33 @@ public class MyReportAppService : SinyalioAppService, IMyReportAppService
         var report = await GetOwnedAsync(id, cancellationToken);
         await _reportManager.WithdrawAsync(report, cancellationToken);
         return await ToDtoAsync(report, cancellationToken);
+    }
+
+    [Authorize(ReportPermissions.Manage)]
+    public virtual async Task<MyReportDto> AddAttachmentAsync(Guid id, ReportAttachmentUploadDto input, CancellationToken cancellationToken = default)
+    {
+        var report = await GetOwnedAsync(id, cancellationToken);
+        await using (var content = input.File.GetStream())
+        {
+            await _attachmentManager.AddAsync(report, content, cancellationToken);
+        }
+
+        await _reportRepository.UpdateAsync(report, cancellationToken: cancellationToken);
+        return await ToDtoAsync(report, cancellationToken);
+    }
+
+    [Authorize(ReportPermissions.Manage)]
+    public virtual async Task DeleteAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default)
+    {
+        var report = await GetOwnedAsync(id, cancellationToken);
+        await _attachmentManager.RemoveAsync(report, attachmentId, cancellationToken);
+        await _reportRepository.UpdateAsync(report, cancellationToken: cancellationToken);
+    }
+
+    public virtual async Task<IRemoteStreamContent> GetAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default)
+    {
+        var file = await _attachmentManager.GetAsync(await GetOwnedAsync(id, cancellationToken), attachmentId, cancellationToken);
+        return new RemoteStreamContent(file.Content, null, file.ContentType);
     }
 
     /// <summary>The caller's report; anybody else's is "not found" so ids reveal nothing.</summary>

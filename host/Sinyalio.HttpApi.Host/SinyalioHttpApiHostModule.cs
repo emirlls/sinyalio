@@ -26,8 +26,6 @@ using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.Serilog;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.Autofac;
-using Volo.Abp.BlobStoring;
-using Volo.Abp.BlobStoring.FileSystem;
 using Volo.Abp.Emailing;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.PostgreSql;
@@ -60,7 +58,6 @@ namespace Sinyalio;
     typeof(AbpAutofacModule),
     typeof(AbpAspNetCoreSerilogModule),
     typeof(AbpSwashbuckleModule),
-    typeof(AbpBlobStoringFileSystemModule),
     typeof(AbpAccountHttpApiModule),
     typeof(AbpOpenIddictAspNetCoreModule),
     // Platform administration: users, roles, tenants (organizations) and permission grants,
@@ -138,7 +135,6 @@ public class SinyalioHttpApiHostModule : AbpModule
 
         ConfigureAuthentication(context, configuration);
         ConfigureForwardedHeaders(context, configuration);
-        ConfigureBlobStoring(configuration);
         ConfigureDataProtection(context, configuration);
         ConfigureSwagger(context);
         ConfigureCors(context, configuration);
@@ -193,23 +189,6 @@ public class SinyalioHttpApiHostModule : AbpModule
     }
 
     /// <summary>Report photos live in a mounted directory of the single VDS.</summary>
-    private void ConfigureBlobStoring(IConfiguration configuration)
-    {
-        var basePath = configuration["BlobStoring:FileSystemPath"];
-        if (string.IsNullOrWhiteSpace(basePath))
-        {
-            basePath = Path.Combine(AppContext.BaseDirectory, "data", "blobs");
-        }
-
-        Configure<AbpBlobStoringOptions>(options =>
-        {
-            options.Containers.ConfigureDefault(container =>
-            {
-                container.UseFileSystem(fileSystem => fileSystem.BasePath = basePath);
-            });
-        });
-    }
-
     private static void ConfigureSwagger(ServiceConfigurationContext context)
     {
         const string securitySchemeName = "oauth2";

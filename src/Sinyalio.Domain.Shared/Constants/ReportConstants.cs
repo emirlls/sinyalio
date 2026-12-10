@@ -11,6 +11,9 @@ public static class ReportConstants
     public const int ContentTypeMaxLength = 64;
     public const int Sha256Length = 64;
 
+    /// <summary>The largest upload request: the photo limit (10 MB by default) plus room for the form.</summary>
+    public const long AttachmentRequestSizeLimitInBytes = 11 * 1024 * 1024;
+
     public const string ContainerName = "report-media";
     public const string JpegContentType = "image/jpeg";
     public const string PngContentType = "image/png";

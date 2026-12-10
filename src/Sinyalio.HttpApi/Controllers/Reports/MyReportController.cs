@@ -3,11 +3,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Sinyalio.Constants;
 using Sinyalio.Dtos.Reports;
 using Sinyalio.Permissions.Reports;
 using Sinyalio.Services.Reports;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.Content;
 
 namespace Sinyalio.Controllers.Reports;
 
@@ -51,6 +53,24 @@ public class MyReportController : SinyalioController, IMyReportAppService
     [Authorize(ReportPermissions.Manage)]
     public Task<MyReportDto> SubmitAsync(Guid id, CancellationToken cancellationToken = default)
         => _myReportAppService.SubmitAsync(id, cancellationToken);
+
+    /// <summary>Adds a photo to a draft from multipart form field <c>file</c>.</summary>
+    [HttpPost("{id:guid}/attachments")]
+    [Authorize(ReportPermissions.Manage)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ReportConstants.AttachmentRequestSizeLimitInBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = ReportConstants.AttachmentRequestSizeLimitInBytes)]
+    public Task<MyReportDto> AddAttachmentAsync(Guid id, [FromForm] ReportAttachmentUploadDto input, CancellationToken cancellationToken = default)
+        => _myReportAppService.AddAttachmentAsync(id, input, cancellationToken);
+
+    [HttpDelete("{id:guid}/attachments/{attachmentId:guid}")]
+    [Authorize(ReportPermissions.Manage)]
+    public Task DeleteAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default)
+        => _myReportAppService.DeleteAttachmentAsync(id, attachmentId, cancellationToken);
+
+    [HttpGet("{id:guid}/attachments/{attachmentId:guid}")]
+    public Task<IRemoteStreamContent> GetAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default)
+        => _myReportAppService.GetAttachmentAsync(id, attachmentId, cancellationToken);
 
     [HttpPost("{id:guid}/withdraw")]
     [Authorize(ReportPermissions.Manage)]
