@@ -135,36 +135,8 @@ public class MyReportAppService : SinyalioAppService, IMyReportAppService
     private async Task<List<MyReportDto>> ToDtosAsync(IReadOnlyCollection<Report> reports, CancellationToken cancellationToken)
     {
         var paths = await _areaRepository.GetDisplayPathsAsync(reports.Select(r => r.AreaId), cancellationToken);
-        return reports.Select(r => ToDto(r, paths.GetValueOrDefault(r.AreaId, ""))).ToList();
+        return reports.Select(r => ReportDtoMapper.Fill(new MyReportDto(), r, paths.GetValueOrDefault(r.AreaId, ""))).ToList();
     }
-
-    private static MyReportDto ToDto(Report report, string areaPath) => new()
-    {
-        Id = report.Id,
-        Title = report.Title,
-        Description = report.Description,
-        CategoryId = report.CategoryId,
-        SubCategoryId = report.SubCategoryId,
-        ObservedAt = report.ObservedAt,
-        Visibility = report.Visibility,
-        Status = report.Status,
-        ModerationStatus = report.ModerationStatus,
-        Latitude = report.Location.Y,
-        Longitude = report.Location.X,
-        AreaId = report.AreaId,
-        AreaPath = areaPath,
-        CreationTime = report.CreationTime,
-        SubmittedAt = report.SubmittedAt,
-        WithdrawnAt = report.WithdrawnAt,
-        Attachments = report.Attachments.Select(a => new ReportAttachmentDto
-        {
-            Id = a.Id,
-            ContentType = a.ContentType,
-            Size = a.Size,
-            Width = a.Width,
-            Height = a.Height
-        }).ToList()
-    };
 
     private static ReportDraftInput ToInput(ReportSaveDto input) => new(
         input.Title, input.Description, input.CategoryId, input.SubCategoryId, input.ObservedAt, input.Visibility,

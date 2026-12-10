@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Sinyalio.Dtos.Moderation;
+using Sinyalio.Entities.Reports;
+using Sinyalio.Managers.Moderation;
+using Sinyalio.Managers.Reports;
+using Sinyalio.Permissions.Moderation;
+using Sinyalio.Repositories.Areas;
+using Sinyalio.Repositories.Moderation;
+using Sinyalio.Repositories.Reports;
+using Sinyalio.Services.Reports;
+using Volo.Abp.Application.Dtos;
+using Volo.Abp.Content;
+using Volo.Abp.Domain.Entities;
+using Volo.Abp.Identity;
+using Volo.Abp.Users;
+
+namespace Sinyalio.Services.Moderation;
+
+[Authorize(ModerationPermissions.Default)]
+public class ModerationAppService : SinyalioAppService, IModerationAppService
+{
+    private readonly IModerationCaseRepository _caseRepository;
+    private readonly IReportRepository _reportRepository;
+    private readonly IAreaRepository _areaRepository;
+    private readonly IIdentityUserRepository _userRepository;
+    private readonly ModerationManager _moderationManager;
+    private readonly ReportAttachmentManager _attachmentManager;
+
+    public ModerationAppService(
+        IModerationCaseRepository caseRepository,
+        IReportRepository reportRepository,
+        IAreaRepository areaRepository,
+        IIdentityUserRepository userRepository,
+        ModerationManager moderationManager,
+        ReportAttachmentManager attachmentManager)
+    {
+        _caseRepository = caseRepository;
+        _reportRepository = reportRepository;
+        _areaRepository = areaRepository;
+        _userRepository = userRepository;
+        _moderationManager = moderationManager;
+        _attachmentManager = attachmentManager;
+    }
+
+    public virtual async Task<PagedResultDto<ModerationQueueItemDto>> GetQueueAsync(ModerationQueueInput input, CancellationToken cancellationToken = default)
+    {
+        var total = await _caseRepository.CountQueueAsync(input.CityId, input.CategoryId, cancellationToken);
+        var reports = await _caseRepository.GetQueueAsync(input.CityId, input.CategoryId, input.SkipCount, input.MaxResultCount, cancellationToken);
+        var paths = await _areaRepository.GetDisplayPathsAsync(reports.Select(r => r.AreaId), cancellationToken);
+        return new PagedResultDto<ModerationQueueItemDto>(total, reports.Select(r => new ModerationQueueItemDto
+        {
+            Id = r.Id,
+            Title = r.Title,
+            CategoryId = r.CategoryId,
+            SubCategoryId = r.SubCategoryId,
+            AreaPath = paths.GetValueOrDefault(r.AreaId, ""),
+            Visibility = r.Visibility,
+            ObservedAt = r.ObservedAt,
+            SubmittedAt = r.SubmittedAt!.Value,
+            AttachmentCount = r.Attachments.Count
+        }).ToList());
+    }
+
+    public virtual async Task<ModerationReportDto> GetReportAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await ToDtoAsync(await GetSubmittedAsync(id, cancellationToken), cancellationToken);
+    }
+
+    public virtual async Task<IRemoteStreamContent> GetAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default)
+    {
+        var file = await _attachmentManager.GetAsync(await GetSubmittedAsync(id, cancellationToken), attachmentId, cancellationToken);
+        return new RemoteStreamContent(file.Content, null, file.ContentType);
+    }
+
+    [Authorize(ModerationPermissions.Manage)]
+    public virtual async Task<ModerationReportDto> ApproveAsync(Guid id, ApproveReportDto input, CancellationToken cancellationToken = default)
+    {
+        var report = await GetSubmittedAsync(id, cancellationToken);
+        await _moderationManager.ApproveAsync(report, CurrentUser.GetId(), input.CategoryId, input.SubCategoryId, input.Note, cancellationToken);
+        return await SaveAndMapAsync(report, cancellationToken);
+    }
+
+    [Authorize(ModerationPermissions.Manage)]
+    public virtual async Task<ModerationReportDto> RejectAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default)
+    {
+        var report = await GetSubmittedAsync(id, cancellationToken);
+        await _moderationManager.RejectAsync(report, CurrentUser.GetId(), input.Reason, input.Note, cancellationToken);
+        return await SaveAndMapAsync(report, cancellationToken);
+    }
+
+    [Authorize(ModerationPermissions.Manage)]
+    public virtual async Task<ModerationReportDto> RequestEditAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default)
+    {
+        var report = await GetSubmittedAsync(id, cancellationToken);
+        await _moderationManager.RequestChangesAsync(report, CurrentUser.GetId(), input.Reason, input.Note ?? "", cancellationToken);
+        return await SaveAndMapAsync(report, cancellationToken);
+    }
+
+    /// <summary>Moderators see reports that reached them; a draft never submitted stays its owner's.</summary>
+    protected async Task<Report> GetSubmittedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var report = await _reportRepository.FindAsync(id, includeDetails: true, cancellationToken);
+        return report is { SubmittedAt: not null }
+            ? report
+            : throw new EntityNotFoundException(typeof(Report), id);
+    }
+
+    /// <summary>The decision is saved first so the history returned includes it.</summary>
+    private async Task<ModerationReportDto> SaveAndMapAsync(Report report, CancellationToken cancellationToken)
+    {
+        await CurrentUnitOfWork!.SaveChangesAsync(cancellationToken);
+        return await ToDtoAsync(report, cancellationToken);
+    }
+
+    private async Task<ModerationReportDto> ToDtoAsync(Report report, CancellationToken cancellationToken)
+    {
+        var paths = await _areaRepository.GetDisplayPathsAsync([report.AreaId], cancellationToken);
+        var cases = await _caseRepository.GetByReportAsync(report.Id, cancellationToken);
+        var userNames = await GetUserNamesAsync(cases.Select(c => c.ResolvedBy).OfType<Guid>().Append(report.OwnerId), cancellationToken);
+
+        var dto = ReportDtoMapper.Fill(new ModerationReportDto(), report, paths.GetValueOrDefault(report.AreaId, ""));
+        dto.OwnerId = report.OwnerId;
+        dto.OwnerUserName = userNames.GetValueOrDefault(report.OwnerId);
+        dto.Cases = cases.Select(c => new ModerationCaseDto
+        {
+            Id = c.Id,
+            Status = c.Status,
+            Decision = c.Decision,
+            Reason = c.Reason,
+            Note = c.Note,
+            CreationTime = c.CreationTime,
+            ResolvedAt = c.ResolvedAt,
+            ResolvedByUserName = c.ResolvedBy is { } by ? userNames.GetValueOrDefault(by) : null
+        }).ToList();
+        return dto;
+    }
+
+    private async Task<Dictionary<Guid, string>> GetUserNamesAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var users = await _userRepository.GetListByIdsAsync(ids.Distinct(), cancellationToken: cancellationToken);
+        return users.ToDictionary(u => u.Id, u => u.UserName);
+    }
+}

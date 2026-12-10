@@ -24,6 +24,12 @@ public class MyReportDto : EntityDto<Guid>
 
     public ModerationStatus ModerationStatus { get; set; }
 
+    /// <summary>Why the last moderator decision went against the report.</summary>
+    public ModerationReason? ModerationReason { get; set; }
+
+    /// <summary>The moderator's note with the last decision.</summary>
+    public string? ModerationNote { get; set; }
+
     public double Latitude { get; set; }
 
     public double Longitude { get; set; }

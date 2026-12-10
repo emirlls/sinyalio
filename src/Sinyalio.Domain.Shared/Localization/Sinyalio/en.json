@@ -53,6 +53,12 @@
     "Sinyalio:Report:010": "A photo can be at most {maxMegabytes} MB.",
     "Permission:Sinyalio.Reports": "Reports",
     "Permission:Sinyalio.Reports.Default": "See own reports",
-    "Permission:Sinyalio.Reports.Manage": "Draft, submit and withdraw reports"
+    "Permission:Sinyalio.Reports.Manage": "Draft, submit and withdraw reports",
+    "Permission:Sinyalio.Moderation": "Moderation",
+    "Permission:Sinyalio.Moderation.Default": "See the moderation queue",
+    "Permission:Sinyalio.Moderation.Manage": "Approve, reject and send back reports",
+    "Sinyalio:Moderation:001": "This report is no longer waiting for a decision.",
+    "Sinyalio:Moderation:002": "You cannot decide on your own report.",
+    "Sinyalio:Moderation:003": "Write a note to the report's owner for this decision."
   }
 }
