@@ -1,0 +1,59 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Sinyalio.Dtos.Reports;
+using Sinyalio.Permissions.Reports;
+using Sinyalio.Services.Reports;
+using Volo.Abp;
+using Volo.Abp.Application.Dtos;
+
+namespace Sinyalio.Controllers.Reports;
+
+[Authorize(ReportPermissions.Default)]
+[RemoteService(Name = SinyalioRemoteServiceConsts.RemoteServiceName)]
+[Area(SinyalioRemoteServiceConsts.ModuleName)]
+[Route(SinyalioRemoteServiceConsts.RoutePrefix + "/reports")]
+public class MyReportController : SinyalioController, IMyReportAppService
+{
+    private readonly IMyReportAppService _myReportAppService;
+
+    public MyReportController(IMyReportAppService myReportAppService)
+    {
+        _myReportAppService = myReportAppService;
+    }
+
+    [HttpGet("my")]
+    public Task<PagedResultDto<MyReportDto>> GetListAsync([FromQuery] MyReportListInput input, CancellationToken cancellationToken = default)
+        => _myReportAppService.GetListAsync(input, cancellationToken);
+
+    [HttpGet("{id:guid}")]
+    public Task<MyReportDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
+        => _myReportAppService.GetAsync(id, cancellationToken);
+
+    [HttpPost]
+    [Authorize(ReportPermissions.Manage)]
+    public Task<MyReportDto> CreateAsync(ReportSaveDto input, CancellationToken cancellationToken = default)
+        => _myReportAppService.CreateAsync(input, cancellationToken);
+
+    [HttpPut("{id:guid}")]
+    [Authorize(ReportPermissions.Manage)]
+    public Task<MyReportDto> UpdateAsync(Guid id, ReportSaveDto input, CancellationToken cancellationToken = default)
+        => _myReportAppService.UpdateAsync(id, input, cancellationToken);
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(ReportPermissions.Manage)]
+    public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+        => _myReportAppService.DeleteAsync(id, cancellationToken);
+
+    [HttpPost("{id:guid}/submit")]
+    [Authorize(ReportPermissions.Manage)]
+    public Task<MyReportDto> SubmitAsync(Guid id, CancellationToken cancellationToken = default)
+        => _myReportAppService.SubmitAsync(id, cancellationToken);
+
+    [HttpPost("{id:guid}/withdraw")]
+    [Authorize(ReportPermissions.Manage)]
+    public Task<MyReportDto> WithdrawAsync(Guid id, CancellationToken cancellationToken = default)
+        => _myReportAppService.WithdrawAsync(id, cancellationToken);
+}

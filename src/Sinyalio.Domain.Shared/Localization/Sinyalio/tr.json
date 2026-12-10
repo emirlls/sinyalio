@@ -50,6 +50,9 @@
     "Sinyalio:Report:007": "24 saatte en fazla {limit} bildirim gönderebilirsin.",
     "Sinyalio:Report:008": "Kategori ya da alt kategori geçersiz.",
     "Sinyalio:Report:009": "Yalnızca JPEG, PNG ve WebP fotoğraflar eklenebilir.",
-    "Sinyalio:Report:010": "Fotoğraf en fazla {maxMegabytes} MB olabilir."
+    "Sinyalio:Report:010": "Fotoğraf en fazla {maxMegabytes} MB olabilir.",
+    "Permission:Sinyalio.Reports": "Bildirimler",
+    "Permission:Sinyalio.Reports.Default": "Kendi bildirimlerini görme",
+    "Permission:Sinyalio.Reports.Manage": "Bildirim oluşturma, gönderme ve geri çekme"
   }
 }

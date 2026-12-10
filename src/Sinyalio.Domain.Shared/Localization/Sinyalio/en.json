@@ -50,6 +50,9 @@
     "Sinyalio:Report:007": "You can submit at most {limit} reports in 24 hours.",
     "Sinyalio:Report:008": "The category or subcategory is not valid.",
     "Sinyalio:Report:009": "Only JPEG, PNG and WebP photos can be attached.",
-    "Sinyalio:Report:010": "A photo can be at most {maxMegabytes} MB."
+    "Sinyalio:Report:010": "A photo can be at most {maxMegabytes} MB.",
+    "Permission:Sinyalio.Reports": "Reports",
+    "Permission:Sinyalio.Reports.Default": "See own reports",
+    "Permission:Sinyalio.Reports.Manage": "Draft, submit and withdraw reports"
   }
 }

@@ -20,6 +20,9 @@ public interface IAreaRepository : IRepository<Area, Guid>
     /// <summary>Active areas directly under <paramref name="parentId"/> (the cities when null), by name.</summary>
     Task<List<Area>> GetChildrenAsync(Guid? parentId, CancellationToken cancellationToken = default);
 
+    /// <summary>Display paths of the given areas by id, without loading boundaries.</summary>
+    Task<Dictionary<Guid, string>> GetDisplayPathsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default);
+
     /// <summary>The id of every area (active or not) by its external code, without loading boundaries.</summary>
     Task<Dictionary<string, Guid>> GetIdsByExternalCodeAsync(CancellationToken cancellationToken = default);
 
