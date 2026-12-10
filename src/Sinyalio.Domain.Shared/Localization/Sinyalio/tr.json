@@ -88,6 +88,9 @@
     "Permission:Sinyalio.Signals": "Sinyaller",
     "Permission:Sinyalio.Signals.Default": "Sinyalleri takip etme",
     "Permission:Sinyalio.Signals.Participate": "Sinyalleri kendi deneyimiyle doğrulama",
-    "Sinyalio:Category:002": "Eşleştirme mesafesi 25–5000 metre, süre 1–90 gün arasında olmalıdır."
+    "Sinyalio:Category:002": "Eşleştirme mesafesi 25–5000 metre, süre 1–90 gün arasında olmalıdır.",
+    "Permission:Sinyalio.Categories": "Kategoriler",
+    "Permission:Sinyalio.Categories.Default": "Eşleştirme ayarlarını görme",
+    "Permission:Sinyalio.Categories.Manage": "Eşleştirme ayarlarını değiştirme"
   }
 }

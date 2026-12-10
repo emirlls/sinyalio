@@ -1,3 +1,4 @@
+using Sinyalio.Permissions.Categories;
 using Sinyalio.Permissions.Signals;
 using System;
 using System.Collections.Generic;
@@ -75,6 +76,23 @@ public class PermissionTests : SinyalioApplicationTestBase
             type.GetMethod(endpoint)!.GetCustomAttributes<AuthorizeAttribute>().Select(a => a.Policy)
                 .ShouldContain(SignalPermissions.Participate, $"{type.Name}.{endpoint}");
         }
+    }
+
+    [Fact]
+    public void Updating_matching_needs_the_category_manage_permission()
+    {
+        foreach (var type in new[] { typeof(CategoryMatchingAppService), typeof(CategoryMatchingController) })
+        {
+            type.GetMethod(nameof(CategoryMatchingAppService.UpdateAsync))!.GetCustomAttributes<AuthorizeAttribute>()
+                .Select(a => a.Policy).ShouldContain(CategoryPermissions.Manage, type.Name);
+        }
+    }
+
+    [Fact]
+    public void Moderators_may_tune_matching()
+    {
+        SinyalioPermissions.GetModeratorPermissions().ShouldContain(CategoryPermissions.Default);
+        SinyalioPermissions.GetModeratorPermissions().ShouldContain(CategoryPermissions.Manage);
     }
 
     [Fact]

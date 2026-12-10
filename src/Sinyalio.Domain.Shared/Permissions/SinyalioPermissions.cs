@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Sinyalio.Permissions.Categories;
 using Sinyalio.Permissions.Moderation;
 using Sinyalio.Permissions.Reports;
 using Sinyalio.Permissions.Signals;
@@ -17,7 +18,7 @@ public static class SinyalioPermissions
 {
     public const string Prefix = "Sinyalio";
 
-    private static readonly Type[] FeaturePermissionTypes = [typeof(ReportPermissions), typeof(SignalPermissions), typeof(ModerationPermissions)];
+    private static readonly Type[] FeaturePermissionTypes = [typeof(ReportPermissions), typeof(SignalPermissions), typeof(ModerationPermissions), typeof(CategoryPermissions)];
 
     /// <summary>What every registered user needs to report and follow problems.</summary>
     private static readonly string[] CitizenPermissions = [
@@ -25,7 +26,9 @@ public static class SinyalioPermissions
     ];
 
     /// <summary>What moderators need on top of the citizen permissions.</summary>
-    private static readonly string[] ModeratorPermissions = [ModerationPermissions.Default, ModerationPermissions.Manage];
+    private static readonly string[] ModeratorPermissions = [
+        ModerationPermissions.Default, ModerationPermissions.Manage, CategoryPermissions.Default, CategoryPermissions.Manage
+    ];
 
     public static IReadOnlyList<string> GetAll()
     {

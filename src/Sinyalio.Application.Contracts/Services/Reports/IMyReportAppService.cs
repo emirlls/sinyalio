@@ -15,6 +15,9 @@ public interface IMyReportAppService : IApplicationService
 
     Task<MyReportDto> GetAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>Published signals the report may already be part of, best first (at most five).</summary>
+    Task<ListResultDto<SimilarSignalDto>> GetSimilarSignalsAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<MyReportDto> CreateAsync(ReportSaveDto input, CancellationToken cancellationToken = default);
 
     Task<MyReportDto> UpdateAsync(Guid id, ReportSaveDto input, CancellationToken cancellationToken = default);

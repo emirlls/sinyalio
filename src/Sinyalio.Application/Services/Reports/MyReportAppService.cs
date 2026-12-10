@@ -1,3 +1,6 @@
+using Sinyalio.Services.Signals;
+using Sinyalio.Repositories.Signals;
+using Sinyalio.Managers.Signals.Matching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,17 +25,26 @@ namespace Sinyalio.Services.Reports;
 [Authorize(ReportPermissions.Default)]
 public class MyReportAppService : SinyalioAppService, IMyReportAppService
 {
+    private const int MaxSimilarSignals = 5;
+    private const double DistanceStepMeters = 50;
+
     private readonly IReportRepository _reportRepository;
     private readonly IAreaRepository _areaRepository;
     private readonly ReportManager _reportManager;
     private readonly ReportAttachmentManager _attachmentManager;
+    private readonly ISignalRepository _signalRepository;
+    private readonly SignalMatcher _signalMatcher;
 
     public MyReportAppService(
         IReportRepository reportRepository,
         IAreaRepository areaRepository,
         ReportManager reportManager,
-        ReportAttachmentManager attachmentManager)
+        ReportAttachmentManager attachmentManager,
+        ISignalRepository signalRepository,
+        SignalMatcher signalMatcher)
     {
+        _signalRepository = signalRepository;
+        _signalMatcher = signalMatcher;
         _attachmentManager = attachmentManager;
         _reportRepository = reportRepository;
         _areaRepository = areaRepository;
@@ -123,6 +135,22 @@ public class MyReportAppService : SinyalioAppService, IMyReportAppService
     }
 
     /// <summary>The caller's report; anybody else's is "not found" so ids reveal nothing.</summary>
+    public virtual async Task<ListResultDto<SimilarSignalDto>> GetSimilarSignalsAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var report = await GetOwnedAsync(id, cancellationToken);
+        var current = await _signalRepository.FindActiveLinkAsync(report.Id, cancellationToken);
+        var matches = await _signalMatcher.FindAsync(new MatchQuery(report.CategoryId, report.SubCategoryId, report.Location, report.Title),
+            MaxSimilarSignals + 1, cancellationToken);
+        var similar = matches.Where(m => m.Signal.Id != current?.SignalId).Take(MaxSimilarSignals).ToList();
+        var paths = await _areaRepository.GetDisplayPathsAsync(similar.Select(m => m.Signal.AreaId), cancellationToken);
+        return new ListResultDto<SimilarSignalDto>(similar.Select(m =>
+        {
+            var dto = SignalDtoMapper.Fill(new SimilarSignalDto(), m.Signal, paths.GetValueOrDefault(m.Signal.AreaId, ""));
+            dto.DistanceMeters = Math.Round(m.DistanceMeters / DistanceStepMeters) * DistanceStepMeters;
+            return dto;
+        }).ToList());
+    }
+
     protected async Task<Report> GetOwnedAsync(Guid id, CancellationToken cancellationToken)
     {
         return await _reportRepository.FindOwnedAsync(id, CurrentUser.GetId(), cancellationToken)

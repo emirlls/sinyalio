@@ -36,6 +36,10 @@ public class MyReportController : SinyalioController, IMyReportAppService
     public Task<MyReportDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
         => _myReportAppService.GetAsync(id, cancellationToken);
 
+    [HttpGet("{id:guid}/similar-signals")]
+    public Task<ListResultDto<SimilarSignalDto>> GetSimilarSignalsAsync(Guid id, CancellationToken cancellationToken = default)
+        => _myReportAppService.GetSimilarSignalsAsync(id, cancellationToken);
+
     [HttpPost]
     [Authorize(ReportPermissions.Manage)]
     [EnableRateLimiting(RateLimitPolicies.ReportWrites)]
