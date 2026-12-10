@@ -143,3 +143,26 @@ public class OrganizationInsightController : SinyalioController, IOrganizationIn
     public Task<OrganizationExportFileDto> ExportAsync(OrganizationSignalFilterDto input, CancellationToken cancellationToken = default)
         => _service.ExportAsync(input, cancellationToken);
 }
+
+[Authorize(InstitutionActionPermissions.Default)]
+[RemoteService(Name = SinyalioRemoteServiceConsts.RemoteServiceName)]
+[Area(SinyalioRemoteServiceConsts.ModuleName)]
+[Route(SinyalioRemoteServiceConsts.RoutePrefix + "/organization/signals/{signalId:guid}/actions")]
+public class InstitutionActionController : SinyalioController, IInstitutionActionAppService
+{
+    private readonly IInstitutionActionAppService _service;
+
+    public InstitutionActionController(IInstitutionActionAppService service)
+    {
+        _service = service;
+    }
+
+    [HttpGet]
+    public Task<ListResultDto<InstitutionActionDto>> GetListAsync(Guid signalId, CancellationToken cancellationToken = default)
+        => _service.GetListAsync(signalId, cancellationToken);
+
+    [HttpPost]
+    [Authorize(InstitutionActionPermissions.Manage)]
+    public Task<InstitutionActionDto> RecordAsync(Guid signalId, RecordInstitutionActionDto input, CancellationToken cancellationToken = default)
+        => _service.RecordAsync(signalId, input, cancellationToken);
+}

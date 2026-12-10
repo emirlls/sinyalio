@@ -95,6 +95,9 @@ public class Signal : AuditedAggregateRoot<Guid>
         }
     }
 
+    /// <summary>What an institution says it is doing; the explanation lives on its action record.</summary>
+    public void SetInstitutionStatus(InstitutionStatus status) => InstitutionStatus = status;
+
     private SignalStatus CommunityStatus(SignalOptions options)
     {
         if (ResolvedVoteCount >= options.ResolvedVoteThreshold && ResolvedVoteCount > ContributorCount)

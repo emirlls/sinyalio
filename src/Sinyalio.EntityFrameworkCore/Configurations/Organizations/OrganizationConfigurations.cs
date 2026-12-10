@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Sinyalio.Constants;
 using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Organizations;
+using Sinyalio.Entities.Signals;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 
 namespace Sinyalio.Configurations.Organizations;
@@ -39,6 +40,20 @@ public class OrganizationExportConfiguration : IEntityTypeConfiguration<Organiza
         builder.ConfigureByConvention();
         builder.Property(e => e.Filter).IsRequired().HasMaxLength(OrganizationExport.MaxFilterLength);
         builder.HasIndex(e => new { e.TenantId, e.CreationTime });
+    }
+}
+
+public class InstitutionActionConfiguration : IEntityTypeConfiguration<InstitutionAction>
+{
+    public void Configure(EntityTypeBuilder<InstitutionAction> builder)
+    {
+        builder.ToTable(SinyalioDbProperties.DbTablePrefix + DatabaseConstants.Tables.InstitutionActions, SinyalioDbProperties.DbSchema);
+        builder.ConfigureByConvention();
+        builder.Property(a => a.Status).HasConversion<string>().HasMaxLength(32);
+        builder.Property(a => a.PublicSummary).IsRequired().HasMaxLength(OrganizationConstants.MaxPublicSummaryLength);
+        builder.Property(a => a.InternalNote).HasMaxLength(OrganizationConstants.MaxInternalNoteLength);
+        builder.HasIndex(a => new { a.SignalId, a.CreationTime });
+        builder.HasOne<Signal>().WithMany().HasForeignKey(a => a.SignalId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

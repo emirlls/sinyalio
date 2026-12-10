@@ -9,6 +9,7 @@ using NetTopologySuite.Geometries;
 using Sinyalio.Dtos.Signals;
 using Sinyalio.Entities.Signals;
 using Sinyalio.Managers.Signals;
+using Sinyalio.Organizations;
 using Sinyalio.Repositories.Areas;
 using Sinyalio.Repositories.Signals;
 using Volo.Abp.Application.Dtos;
@@ -22,9 +23,12 @@ public class SignalAppService : SinyalioAppService, ISignalAppService
     private readonly ISignalRepository _signalRepository;
     private readonly IAreaRepository _areaRepository;
     private readonly SignalOptions _options;
+    private readonly InstitutionUpdateReader _institutionUpdates;
 
-    public SignalAppService(ISignalRepository signalRepository, IAreaRepository areaRepository, IOptions<SignalOptions> options)
+    public SignalAppService(ISignalRepository signalRepository, IAreaRepository areaRepository, IOptions<SignalOptions> options,
+        InstitutionUpdateReader institutionUpdates)
     {
+        _institutionUpdates = institutionUpdates;
         _signalRepository = signalRepository;
         _areaRepository = areaRepository;
         _options = options.Value;
@@ -48,6 +52,7 @@ public class SignalAppService : SinyalioAppService, ISignalAppService
         var dto = SignalDtoMapper.Fill(new SignalDto(), signal, paths.GetValueOrDefault(signal.AreaId, ""));
         dto.Summary = signal.Summary;
         dto.LastCalculatedAt = signal.LastCalculatedAt;
+        dto.InstitutionUpdates = await _institutionUpdates.GetAsync(signal.Id, cancellationToken);
         return dto;
     }
 

@@ -31,6 +31,17 @@ public class ChangeOrganizationMemberRoleDtoValidator : AbstractValidator<Change
     }
 }
 
+public class RecordInstitutionActionDtoValidator : AbstractValidator<RecordInstitutionActionDto>
+{
+    public RecordInstitutionActionDtoValidator()
+    {
+        RuleFor(x => x.Status).IsInEnum();
+        RuleFor(x => x.PublicSummary).NotEmpty()
+            .MinimumLength(OrganizationConstants.MinPublicSummaryLength).MaximumLength(OrganizationConstants.MaxPublicSummaryLength);
+        RuleFor(x => x.InternalNote).MaximumLength(OrganizationConstants.MaxInternalNoteLength);
+    }
+}
+
 public class AddOrganizationAreaDtoValidator : AbstractValidator<AddOrganizationAreaDto>
 {
     public AddOrganizationAreaDtoValidator()

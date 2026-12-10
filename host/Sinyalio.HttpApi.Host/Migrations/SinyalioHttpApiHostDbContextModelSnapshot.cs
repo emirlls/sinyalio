@@ -383,6 +383,70 @@ namespace Sinyalio.Migrations
                     b.ToTable("notification_preferences", "sinyalio");
                 });
 
+            modelBuilder.Entity("Sinyalio.Entities.Organizations.InstitutionAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creation_time");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("extra_properties");
+
+                    b.Property<string>("InternalNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("internal_note");
+
+                    b.Property<string>("PublicSummary")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("public_summary");
+
+                    b.Property<Guid>("SignalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("signal_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_institution_actions");
+
+                    b.HasIndex("SignalId", "CreationTime")
+                        .HasDatabaseName("ix_institution_actions_signal_id_creation_time");
+
+                    b.ToTable("institution_actions", "sinyalio");
+                });
+
             modelBuilder.Entity("Sinyalio.Entities.Organizations.Organization", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3122,6 +3186,16 @@ namespace Sinyalio.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_moderation_cases_reports_report_id");
+                });
+
+            modelBuilder.Entity("Sinyalio.Entities.Organizations.InstitutionAction", b =>
+                {
+                    b.HasOne("Sinyalio.Entities.Signals.Signal", null)
+                        .WithMany()
+                        .HasForeignKey("SignalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_institution_actions_signals_signal_id");
                 });
 
             modelBuilder.Entity("Sinyalio.Entities.Organizations.OrganizationAreaScope", b =>

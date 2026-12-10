@@ -6,5 +6,8 @@ public enum SignalEventType
     ReportLinked = 1,
     ReportUnlinked = 2,
     ConfirmationSet = 3,
-    ConfirmationRemoved = 4
+    ConfirmationRemoved = 4,
+
+    /// <summary>An organization recorded what it is doing about the signal.</summary>
+    InstitutionStatusChanged = 5
 }

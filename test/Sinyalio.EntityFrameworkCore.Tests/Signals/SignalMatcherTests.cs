@@ -77,7 +77,8 @@ public class SignalMatcherTests : SignalIntegrationTestBase
     public async Task A_subcategory_s_own_range_applies_to_its_reports()
     {
         var data = await ArrangeAsync();
-        await PublishedSignalAsync(data, 200, "Sokak lambası yanmıyor");
+        // Signal centres snap to a ~150 m grid (up to 75 m per axis): 260 m stays beyond the 150 m range wherever it lands.
+        await PublishedSignalAsync(data, 260, "Sokak lambası yanmıyor");
         var streetLight = await WithUnitOfWorkAsync(async () =>
             (await GetRequiredService<IRepository<Category, Guid>>().GetListAsync()).Single(c => c.Slug == "street-light"));
 

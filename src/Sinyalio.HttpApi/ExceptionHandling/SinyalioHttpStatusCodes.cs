@@ -16,7 +16,8 @@ public static class SinyalioHttpStatusCodes
     {
         // Links that existed but can no longer be used.
         [ExceptionCodes.Account.InvalidEmailConfirmationLink] = HttpStatusCode.Gone,
-        [ExceptionCodes.Organization.MembershipRequired] = HttpStatusCode.Forbidden
+        [ExceptionCodes.Organization.MembershipRequired] = HttpStatusCode.Forbidden,
+        [ExceptionCodes.Organization.SignalOutOfScope] = HttpStatusCode.Forbidden
     };
 
     public static IEnumerable<(string Code, HttpStatusCode StatusCode)> GetAll()

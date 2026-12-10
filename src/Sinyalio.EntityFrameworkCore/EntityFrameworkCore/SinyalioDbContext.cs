@@ -37,6 +37,7 @@ public class SinyalioDbContext : AbpDbContext<SinyalioDbContext>, ISinyalioDbCon
     public DbSet<OrganizationMembership> OrganizationMemberships { get; set; } = default!;
     public DbSet<OrganizationAreaScope> OrganizationAreaScopes { get; set; } = default!;
     public DbSet<OrganizationExport> OrganizationExports { get; set; } = default!;
+    public DbSet<InstitutionAction> InstitutionActions { get; set; } = default!;
 
     public SinyalioDbContext(DbContextOptions<SinyalioDbContext> options)
         : base(options)
