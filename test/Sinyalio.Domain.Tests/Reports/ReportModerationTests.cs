@@ -107,4 +107,19 @@ public class ReportModerationTests
                 .Code.ShouldBe(ExceptionCodes.Moderation.NotPending);
         }
     }
+
+    [Fact]
+    public void Only_a_published_report_can_be_unpublished()
+    {
+        var pending = Submitted();
+        Should.Throw<BusinessException>(() => pending.Unpublish(ModerationReason.PersonalData, null))
+            .Code.ShouldBe(ExceptionCodes.Moderation.NotPublished);
+
+        var published = Submitted();
+        published.Approve();
+        published.Unpublish(ModerationReason.PersonalData, "  Plaka görünüyor. ");
+
+        (published.ModerationStatus, published.ModerationReason, published.ModerationNote)
+            .ShouldBe((ModerationStatus.Rejected, ModerationReason.PersonalData, "Plaka görünüyor."));
+    }
 }

@@ -113,6 +113,19 @@ public class Report : FullAuditedAggregateRoot<Guid>
         ModerationNote = ModerationNotes.Normalize(note);
     }
 
+    /// <summary>Takes a published report off the public signals again (e.g. personal data noticed later).</summary>
+    public void Unpublish(ModerationReason reason, string? note)
+    {
+        if (ModerationStatus != ModerationStatus.Approved)
+        {
+            throw new BusinessException(ExceptionCodes.Moderation.NotPublished);
+        }
+
+        ModerationStatus = ModerationStatus.Rejected;
+        ModerationReason = reason;
+        ModerationNote = ModerationNotes.Normalize(note);
+    }
+
     /// <summary>Hands the report back to its owner as an editable draft; submitting it again opens a new review.</summary>
     public void RequestChanges(ModerationReason reason, string note)
     {

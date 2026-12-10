@@ -8,5 +8,7 @@ public enum ReportEventType
     Approved = 3,
     Rejected = 4,
     ChangesRequested = 5,
-    Reclassified = 6
+    Reclassified = 6,
+    LinkedToSignal = 7,
+    Unpublished = 8
 }
