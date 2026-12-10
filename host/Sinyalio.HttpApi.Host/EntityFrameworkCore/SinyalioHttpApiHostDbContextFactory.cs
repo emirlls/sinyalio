@@ -22,7 +22,7 @@ public class SinyalioHttpApiHostDbContextFactory : IDesignTimeDbContextFactory<S
         var builder = new DbContextOptionsBuilder<SinyalioHttpApiHostDbContext>()
             .UseNpgsql(connectionString, npgsql =>
             {
-                npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable);
+                npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable, DatabaseConstants.MigrationHistorySchema);
                 npgsql.UseNetTopologySuite();
             });
 

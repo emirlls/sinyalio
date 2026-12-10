@@ -8,6 +8,12 @@ public static class DatabaseConstants
 
     public const string MigrationHistoryTable = "__ef_migrations_history";
 
+    /// <summary>
+    /// Schema of the migration history, named explicitly: unqualified, PostgreSQL resolves it through search_path
+    /// ("$user", public), so a database user called like <see cref="SchemaName"/> would read another copy.
+    /// </summary>
+    public const string MigrationHistorySchema = "public";
+
     /// <summary>Unbounded PostgreSQL text column, used for JSON documents and long free text.</summary>
     public const string TextColumnType = "text";
 

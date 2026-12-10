@@ -89,7 +89,7 @@ public class SinyalioHostCoreModule : AbpModule
 
         context.Services.Configure<AbpDbContextOptions>(options => options.UseNpgsql(npgsql =>
         {
-            npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable);
+            npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable, DatabaseConstants.MigrationHistorySchema);
             npgsql.UseNetTopologySuite();
         }));
     }

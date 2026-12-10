@@ -48,7 +48,7 @@ public class PostgisFixture : IAsyncLifetime
         var options = new DbContextOptionsBuilder<SinyalioHttpApiHostDbContext>()
             .UseNpgsql(connectionString, npgsql =>
             {
-                npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable);
+                npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable, DatabaseConstants.MigrationHistorySchema);
                 npgsql.UseNetTopologySuite();
             })
             .Options;
