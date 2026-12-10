@@ -26,7 +26,6 @@ namespace Sinyalio.Services.Reports;
 public class MyReportAppService : SinyalioAppService, IMyReportAppService
 {
     private const int MaxSimilarSignals = 5;
-    private const double DistanceStepMeters = 50;
 
     private readonly IReportRepository _reportRepository;
     private readonly IAreaRepository _areaRepository;
@@ -146,7 +145,7 @@ public class MyReportAppService : SinyalioAppService, IMyReportAppService
         return new ListResultDto<SimilarSignalDto>(similar.Select(m =>
         {
             var dto = SignalDtoMapper.Fill(new SimilarSignalDto(), m.Signal, paths.GetValueOrDefault(m.Signal.AreaId, ""));
-            dto.DistanceMeters = Math.Round(m.DistanceMeters / DistanceStepMeters) * DistanceStepMeters;
+            dto.DistanceMeters = ApproximateDistance.Of(m.DistanceMeters);
             return dto;
         }).ToList());
     }

@@ -28,7 +28,7 @@ public class SimilarSignalsTests : SignalIntegrationTestBase
     public async Task A_draft_is_shown_signals_that_look_like_it()
     {
         var data = await ArrangeAsync();
-        var published = await SubmittedAsync(data, northMeters: 40);
+        var published = await SubmittedAsync(data, northMeters: 0);
         await ApproveAsync(published);
         var owner = Guid.NewGuid();
         var draft = await DraftAsync(data, owner);
@@ -38,6 +38,7 @@ public class SimilarSignalsTests : SignalIntegrationTestBase
         var signal = similar.Items.Single();
         signal.Id.ShouldBe((await SignalOfAsync(published)).Id);
         (signal.DistanceMeters % 50).ShouldBe(0);
+        signal.DistanceMeters.ShouldBeGreaterThanOrEqualTo(50);
     }
 
     [Fact]
