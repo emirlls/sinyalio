@@ -1,0 +1,78 @@
+using System;
+using Sinyalio.Constants;
+using Sinyalio.Enums;
+using Volo.Abp;
+using Volo.Abp.Domain.Entities.Auditing;
+
+namespace Sinyalio.Entities.Moderation;
+
+/// <summary>
+/// One submission of a report waiting for, or carrying, a moderator's decision (spec §5.5, §6 ModerationCases).
+/// A report sent back for changes and submitted again gets a new case, so the history of decisions is kept.
+/// </summary>
+public class ModerationCase : CreationAuditedAggregateRoot<Guid>
+{
+    public Guid ReportId { get; private set; }
+
+    public ModerationCaseStatus Status { get; private set; }
+
+    public ModerationDecision? Decision { get; private set; }
+
+    public ModerationReason? Reason { get; private set; }
+
+    public string? Note { get; private set; }
+
+    public Guid? ResolvedBy { get; private set; }
+
+    /// <summary>When the case was decided or cancelled.</summary>
+    public DateTime? ResolvedAt { get; private set; }
+
+    protected ModerationCase()
+    {
+    }
+
+    public ModerationCase(Guid id, Guid reportId)
+        : base(id)
+    {
+        ReportId = reportId;
+        Status = ModerationCaseStatus.Open;
+    }
+
+    public void Resolve(ModerationDecision decision, ModerationReason? reason, string? note, Guid moderatorId, DateTime now)
+    {
+        EnsureOpen();
+        Status = ModerationCaseStatus.Resolved;
+        Decision = decision;
+        Reason = reason;
+        Note = ModerationNotes.Normalize(note);
+        ResolvedBy = moderatorId;
+        ResolvedAt = now;
+    }
+
+    public void Cancel(DateTime now)
+    {
+        EnsureOpen();
+        Status = ModerationCaseStatus.Cancelled;
+        ResolvedAt = now;
+    }
+
+    private void EnsureOpen()
+    {
+        if (Status != ModerationCaseStatus.Open)
+        {
+            throw new BusinessException(ExceptionCodes.Moderation.NotPending);
+        }
+    }
+}
+
+/// <summary>A moderator's note: trimmed, empty means none, at most <see cref="ModerationConstants.NoteMaxLength"/>.</summary>
+public static class ModerationNotes
+{
+    public static string? Normalize(string? note)
+    {
+        var trimmed = note?.Trim();
+        return string.IsNullOrEmpty(trimmed)
+            ? null
+            : Check.Length(trimmed, nameof(note), ModerationConstants.NoteMaxLength);
+    }
+}

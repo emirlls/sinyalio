@@ -33,4 +33,12 @@ public static class ExceptionCodes
         public const string UnsupportedMedia = $"{CodePrefix}009";
         public const string AttachmentTooLarge = $"{CodePrefix}010";
     }
+
+    public static class Moderation
+    {
+        private const string CodePrefix = $"{Prefix}Moderation:";
+        public const string NotPending = $"{CodePrefix}001";
+        public const string OwnReport = $"{CodePrefix}002";
+        public const string NoteRequired = $"{CodePrefix}003";
+    }
 }

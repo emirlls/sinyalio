@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using NetTopologySuite.Geometries;
 using Sinyalio.Constants;
+using Sinyalio.Entities.Moderation;
 using Sinyalio.Enums;
+using Sinyalio.Events.Reports;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 
@@ -46,6 +48,12 @@ public class Report : FullAuditedAggregateRoot<Guid>
 
     public DateTime? WithdrawnAt { get; private set; }
 
+    /// <summary>Why the last moderator decision went against the report; shown to its owner.</summary>
+    public ModerationReason? ModerationReason { get; private set; }
+
+    /// <summary>The moderator's note to the owner with the last decision.</summary>
+    public string? ModerationNote { get; private set; }
+
     public IReadOnlyCollection<ReportAttachment> Attachments => _attachments;
 
     protected Report()
@@ -72,7 +80,10 @@ public class Report : FullAuditedAggregateRoot<Guid>
         EnsureDraft();
         Status = ReportStatus.Submitted;
         ModerationStatus = ModerationStatus.Pending;
+        ModerationReason = null;
+        ModerationNote = null;
         SubmittedAt = now;
+        AddLocalEvent(new ReportSubmittedEvent(Id));
     }
 
     public void Withdraw(DateTime now)
@@ -84,6 +95,41 @@ public class Report : FullAuditedAggregateRoot<Guid>
 
         Status = ReportStatus.Withdrawn;
         WithdrawnAt = now;
+        AddLocalEvent(new ReportWithdrawnEvent(Id));
+    }
+
+    /// <summary>Published: from now on it may count towards public signals.</summary>
+    public void Approve()
+    {
+        EnsurePending();
+        ModerationStatus = ModerationStatus.Approved;
+    }
+
+    public void Reject(ModerationReason reason, string? note)
+    {
+        EnsurePending();
+        ModerationStatus = ModerationStatus.Rejected;
+        ModerationReason = reason;
+        ModerationNote = ModerationNotes.Normalize(note);
+    }
+
+    /// <summary>Hands the report back to its owner as an editable draft; submitting it again opens a new review.</summary>
+    public void RequestChanges(ModerationReason reason, string note)
+    {
+        EnsurePending();
+        Status = ReportStatus.Draft;
+        ModerationStatus = ModerationStatus.ChangesRequested;
+        ModerationReason = reason;
+        ModerationNote = ModerationNotes.Normalize(Check.NotNullOrWhiteSpace(note, nameof(note)));
+    }
+
+    /// <summary>A moderator corrects the category; the public place follows the new category's sensitivity.</summary>
+    public void Reclassify(Guid categoryId, Guid? subCategoryId, Point publicLocation)
+    {
+        EnsurePending();
+        CategoryId = categoryId;
+        SubCategoryId = subCategoryId;
+        PublicLocation = Check.NotNull(publicLocation, nameof(publicLocation));
     }
 
     public void AddAttachment(ReportAttachment attachment, int maxAttachments)
@@ -127,6 +173,14 @@ public class Report : FullAuditedAggregateRoot<Guid>
         Location = Check.NotNull(placement.Location, nameof(placement.Location));
         PublicLocation = Check.NotNull(placement.PublicLocation, nameof(placement.PublicLocation));
         AreaId = placement.AreaId;
+    }
+
+    private void EnsurePending()
+    {
+        if (Status != ReportStatus.Submitted || ModerationStatus != ModerationStatus.Pending)
+        {
+            throw new BusinessException(ExceptionCodes.Moderation.NotPending);
+        }
     }
 
     private void EnsureDraft()
