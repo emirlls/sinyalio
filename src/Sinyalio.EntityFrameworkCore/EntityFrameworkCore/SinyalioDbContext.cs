@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Entities.Moderation;
+using Sinyalio.Entities.Notifications;
 using Sinyalio.Entities.Reports;
 using Sinyalio.Entities.Signals;
 using Volo.Abp.Data;
@@ -27,6 +28,10 @@ public class SinyalioDbContext : AbpDbContext<SinyalioDbContext>, ISinyalioDbCon
     public DbSet<SignalReport> SignalReports { get; set; } = default!;
 
     public DbSet<SignalEvent> SignalEvents { get; set; } = default!;
+    public DbSet<SignalConfirmation> SignalConfirmations { get; set; } = default!;
+    public DbSet<SignalFollow> SignalFollows { get; set; } = default!;
+    public DbSet<Notification> Notifications { get; set; } = default!;
+    public DbSet<NotificationPreference> NotificationPreferences { get; set; } = default!;
 
     public SinyalioDbContext(DbContextOptions<SinyalioDbContext> options)
         : base(options)

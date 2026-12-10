@@ -1,6 +1,7 @@
 using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Entities.Moderation;
+using Sinyalio.Entities.Notifications;
 using Sinyalio.Entities.Reports;
 using Sinyalio.Entities.Signals;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +63,10 @@ public class SinyalioHttpApiHostDbContext :
     public DbSet<SignalReport> SignalReports { get; set; } = default!;
 
     public DbSet<SignalEvent> SignalEvents { get; set; } = default!;
+    public DbSet<SignalConfirmation> SignalConfirmations { get; set; } = default!;
+    public DbSet<SignalFollow> SignalFollows { get; set; } = default!;
+    public DbSet<Notification> Notifications { get; set; } = default!;
+    public DbSet<NotificationPreference> NotificationPreferences { get; set; } = default!;
 
     // Identity
     public DbSet<IdentityUser> Users { get; set; } = default!;

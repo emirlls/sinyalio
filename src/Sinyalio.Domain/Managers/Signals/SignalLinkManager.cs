@@ -1,9 +1,6 @@
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Options;
-using NetTopologySuite.Geometries;
 using Sinyalio.Constants;
 using Sinyalio.Entities.Reports;
 using Sinyalio.Entities.Signals;
@@ -17,31 +14,32 @@ namespace Sinyalio.Managers.Signals;
 
 /// <summary>
 /// Keeps reports and signals linked (REFERENCE_MAPPING §3): a report counts towards one signal of its own category at
-/// a time, and a signal's counters are rebuilt from its active reports after every change. Every step is written to
-/// both histories.
+/// a time, and a signal's counters are rebuilt after every change. Every step is written to both histories, and the
+/// report's owner follows the signal it joins.
 /// </summary>
 public class SignalLinkManager : DomainService
 {
-    private static readonly GeometryFactory Factory = new(new PrecisionModel(), AreaConstants.Srid);
-
     private readonly ISignalRepository _signalRepository;
     private readonly IRepository<SignalReport, Guid> _linkRepository;
     private readonly IRepository<SignalEvent, Guid> _signalEventRepository;
     private readonly IRepository<ReportEvent, Guid> _reportEventRepository;
-    private readonly SignalOptions _options;
+    private readonly SignalCalculator _calculator;
+    private readonly SignalParticipationManager _participation;
 
     public SignalLinkManager(
         ISignalRepository signalRepository,
         IRepository<SignalReport, Guid> linkRepository,
         IRepository<SignalEvent, Guid> signalEventRepository,
         IRepository<ReportEvent, Guid> reportEventRepository,
-        IOptions<SignalOptions> options)
+        SignalCalculator calculator,
+        SignalParticipationManager participation)
     {
         _signalRepository = signalRepository;
         _linkRepository = linkRepository;
         _signalEventRepository = signalEventRepository;
         _reportEventRepository = reportEventRepository;
-        _options = options.Value;
+        _calculator = calculator;
+        _participation = participation;
     }
 
     /// <summary>Starts a new signal from the report, at its public point.</summary>
@@ -82,7 +80,9 @@ public class SignalLinkManager : DomainService
         await _reportEventRepository.InsertAsync(
             new ReportEvent(GuidGenerator.Create(), report.Id, ReportEventType.LinkedToSignal, actorId, Clock.Now),
             cancellationToken: cancellationToken);
-        await RecalculateAsync(signal, cancellationToken);
+        await _calculator.RecalculateAsync(signal, cancellationToken);
+        // Whoever reported it hears how it goes on; they can stop following.
+        await _participation.FollowAsync(signal, report.OwnerId, cancellationToken);
     }
 
     /// <summary>Takes the report out of its signal, if it is in one.</summary>
@@ -95,42 +95,15 @@ public class SignalLinkManager : DomainService
         }
     }
 
-    /// <summary>Rebuilds the signal's counters and centre from its active reports.</summary>
-    public async Task RecalculateAsync(Signal signal, CancellationToken cancellationToken = default)
-    {
-        var reports = await _signalRepository.GetLinkedReportFactsAsync(signal.Id, cancellationToken);
-        var stats = reports.Count == 0
-            ? SignalStatistics.Empty
-            : new SignalStatistics(
-                reports.Count,
-                reports.Select(r => r.OwnerId).Distinct().Count(),
-                0,
-                0,
-                reports.Min(r => r.ObservedAt),
-                reports.Max(r => r.ObservedAt),
-                CentreOf(reports.Select(r => r.PublicLocation)),
-                reports.MinBy(r => r.ObservedAt)!.AreaId);
-        signal.Apply(stats, _options, Clock.Now);
-        await _signalRepository.UpdateAsync(signal, autoSave: true, cancellationToken);
-    }
-
     private async Task DeactivateAsync(SignalReport link, Guid? actorId, CancellationToken cancellationToken)
     {
         link.Deactivate(Clock.Now);
         await _linkRepository.UpdateAsync(link, autoSave: true, cancellationToken);
         await RecordAsync(link.SignalId, SignalEventType.ReportUnlinked, link.ReportId, actorId, cancellationToken);
-        await RecalculateAsync(await _signalRepository.GetAsync(link.SignalId, cancellationToken: cancellationToken), cancellationToken);
+        await _calculator.RecalculateAsync(await _signalRepository.GetAsync(link.SignalId, cancellationToken: cancellationToken), cancellationToken);
     }
 
     private Task RecordAsync(Guid signalId, SignalEventType type, Guid? reportId, Guid? actorId, CancellationToken cancellationToken) =>
         _signalEventRepository.InsertAsync(new SignalEvent(GuidGenerator.Create(), signalId, type, reportId, actorId, Clock.Now),
             cancellationToken: cancellationToken);
-
-    /// <summary>The centroid of already generalized points, so it reveals no more than they do.</summary>
-    private static Point CentreOf(System.Collections.Generic.IEnumerable<Point> points)
-    {
-        var centre = Factory.CreateMultiPoint(points.ToArray()).Centroid;
-        centre.SRID = AreaConstants.Srid;
-        return centre;
-    }
 }

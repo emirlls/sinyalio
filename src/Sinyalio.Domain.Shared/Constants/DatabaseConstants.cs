@@ -32,6 +32,14 @@ public static class DatabaseConstants
         public const string SignalReports = "signal_reports";
 
         public const string SignalEvents = "signal_events";
+
+        public const string SignalConfirmations = "signal_confirmations";
+
+        public const string SignalFollows = "signal_follows";
+
+        public const string Notifications = "notifications";
+
+        public const string NotificationPreferences = "notification_preferences";
     }
 
     /// <summary>PostgreSQL extensions the model needs: spatial queries and trigram text similarity.</summary>

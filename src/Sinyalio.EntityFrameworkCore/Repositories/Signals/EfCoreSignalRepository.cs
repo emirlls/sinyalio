@@ -38,6 +38,24 @@ public class EfCoreSignalRepository : EfCoreRepository<ISinyalioDbContext, Signa
             .ToListAsync(GetCancellationToken(cancellationToken));
     }
 
+    public async Task<List<ConfirmationFacts>> GetConfirmationFactsAsync(Guid signalId, CancellationToken cancellationToken = default)
+    {
+        var dbContext = await GetDbContextAsync();
+        return await dbContext.SignalConfirmations
+            .Where(c => c.SignalId == signalId)
+            .Select(c => new ConfirmationFacts(c.UserId, c.Type, c.ObservedAt))
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<List<Guid>> GetFollowerIdsAsync(Guid signalId, CancellationToken cancellationToken = default)
+    {
+        var dbContext = await GetDbContextAsync();
+        return await dbContext.SignalFollows
+            .Where(f => f.SignalId == signalId)
+            .Select(f => f.UserId)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
     public async Task<List<SignalCandidate>> GetCandidatesAsync(Guid categoryId, Point near, double radiusMeters, DateTime since,
         int maxCount, CancellationToken cancellationToken = default)
     {

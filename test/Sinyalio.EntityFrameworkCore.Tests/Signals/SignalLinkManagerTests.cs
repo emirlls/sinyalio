@@ -22,54 +22,11 @@ using Xunit;
 
 namespace Sinyalio.Signals;
 
-public class SignalLinkManagerTests : SinyalioIntegrationTestBase
+public class SignalLinkManagerTests : SignalIntegrationTestBase
 {
-    private const double DegreesPer100Meters = 0.0009;
-    private static readonly Guid Moderator = Guid.NewGuid();
-
     public SignalLinkManagerTests(PostgisFixture database) : base(database)
     {
     }
-
-    private ModerationManager Moderation => GetRequiredService<ModerationManager>();
-    private ReportManager ReportManager => GetRequiredService<ReportManager>();
-    private IReportRepository Reports => GetRequiredService<IReportRepository>();
-    private ISignalRepository Signals => GetRequiredService<ISignalRepository>();
-
-    private sealed record Arranged(AreaTestData City, Category Lighting, Category Roads);
-
-    private async Task<Arranged> ArrangeAsync()
-    {
-        await GetRequiredService<CategoryDataSeedContributor>().SeedAsync(new DataSeedContext());
-        var city = new AreaTestData();
-        var areas = GetRequiredService<IAreaRepository>();
-        await WithUnitOfWorkAsync(() => city.InsertAsync(a => areas.InsertAsync(a, autoSave: true)));
-        var categories = await WithUnitOfWorkAsync(() => GetRequiredService<IRepository<Category, Guid>>().GetListAsync());
-        return new Arranged(city, categories.Single(c => c.Slug == "lighting"), categories.Single(c => c.Slug == "roads"));
-    }
-
-    /// <summary>A submitted report <paramref name="northMeters"/> north of the test point.</summary>
-    private async Task<Report> SubmittedAsync(Arranged data, Guid? owner = null, double northMeters = 0, Category? category = null,
-        int observedDaysAgo = 1)
-    {
-        var draft = await WithUnitOfWorkAsync(() => ReportManager.CreateDraftAsync(owner ?? Guid.NewGuid(), new ReportDraftInput(
-            "Sokak lambası yanmıyor", "Üç gündür akşamları sokak karanlık.", (category ?? data.Lighting).Id, null,
-            DateTime.UtcNow.AddDays(-observedDaysAgo), ReportVisibility.Public,
-            data.City.Latitude + northMeters / 100 * DegreesPer100Meters, data.City.Longitude)));
-        await WithUnitOfWorkAsync(async () => await ReportManager.SubmitAsync(await Reports.GetAsync(draft.Id)));
-        return draft;
-    }
-
-    private Task ApproveAsync(Report report, Guid? signalId = null) => WithUnitOfWorkAsync(async () =>
-        await Moderation.ApproveAsync(await Reports.GetAsync(report.Id), Moderator, null, null, null, signalId));
-
-    private async Task<Signal> SignalOfAsync(Report report)
-    {
-        var link = await WithUnitOfWorkAsync(() => Signals.FindActiveLinkAsync(report.Id));
-        return await WithUnitOfWorkAsync(() => Signals.GetAsync(link.ShouldNotBeNull().SignalId));
-    }
-
-    private Task<Signal> ReloadAsync(Signal signal) => WithUnitOfWorkAsync(() => Signals.GetAsync(signal.Id));
 
     [Fact]
     public async Task Approving_without_a_signal_publishes_a_new_one()

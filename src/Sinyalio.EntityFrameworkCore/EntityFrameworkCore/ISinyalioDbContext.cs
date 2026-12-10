@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Entities.Moderation;
+using Sinyalio.Entities.Notifications;
 using Sinyalio.Entities.Reports;
 using Sinyalio.Entities.Signals;
 using Volo.Abp.Data;
@@ -31,4 +32,8 @@ public interface ISinyalioDbContext : IEfCoreDbContext
     DbSet<SignalReport> SignalReports { get; }
 
     DbSet<SignalEvent> SignalEvents { get; }
+    DbSet<SignalConfirmation> SignalConfirmations { get; }
+    DbSet<SignalFollow> SignalFollows { get; }
+    DbSet<Notification> Notifications { get; }
+    DbSet<NotificationPreference> NotificationPreferences { get; }
 }

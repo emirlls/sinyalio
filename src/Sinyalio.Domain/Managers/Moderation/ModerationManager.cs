@@ -5,6 +5,7 @@ using Sinyalio.Constants;
 using Sinyalio.Entities.Moderation;
 using Sinyalio.Entities.Reports;
 using Sinyalio.Enums;
+using Sinyalio.Events.Moderation;
 using Sinyalio.Managers.Reports;
 using Sinyalio.Managers.Signals;
 using Sinyalio.Repositories.Signals;
@@ -13,12 +14,14 @@ using Sinyalio.Repositories.Reports;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
+using Volo.Abp.EventBus.Local;
 
 namespace Sinyalio.Managers.Moderation;
 
 /// <summary>
 /// A moderator's decision on a submitted report (spec §5.5): only on a report waiting for one, never on the
-/// moderator's own, with a reason the owner sees; every decision closes the case and is written to the report's history.
+/// moderator's own, with a reason the owner sees; every decision closes the case, is written to the report's history and
+/// is announced to the owner (<see cref="ReportModeratedEvent"/>).
 /// </summary>
 public class ModerationManager : DomainService
 {
@@ -28,6 +31,7 @@ public class ModerationManager : DomainService
     private readonly ReportManager _reportManager;
     private readonly SignalLinkManager _signalLinkManager;
     private readonly ISignalRepository _signalRepository;
+    private readonly ILocalEventBus _localEventBus;
 
     public ModerationManager(
         IModerationCaseRepository caseRepository,
@@ -35,7 +39,8 @@ public class ModerationManager : DomainService
         IRepository<ReportEvent, Guid> reportEventRepository,
         ReportManager reportManager,
         SignalLinkManager signalLinkManager,
-        ISignalRepository signalRepository)
+        ISignalRepository signalRepository,
+        ILocalEventBus localEventBus)
     {
         _caseRepository = caseRepository;
         _reportRepository = reportRepository;
@@ -43,6 +48,7 @@ public class ModerationManager : DomainService
         _reportManager = reportManager;
         _signalLinkManager = signalLinkManager;
         _signalRepository = signalRepository;
+        _localEventBus = localEventBus;
     }
 
     /// <param name="categoryId">A corrected category; null keeps the owner's.</param>
@@ -58,14 +64,16 @@ public class ModerationManager : DomainService
 
         report.Approve();
         await CloseAsync(report, openCase, ModerationDecision.Approved, null, note, moderatorId, ReportEventType.Approved, cancellationToken);
-        await PlaceInSignalAsync(report, moderatorId, signalId, cancellationToken);
+        var placedIn = await PlaceInSignalAsync(report, moderatorId, signalId, cancellationToken);
+        await AnnounceAsync(report, NotificationType.ReportApproved, placedIn);
     }
 
     /// <summary>Moves a published report to another signal, or to a new one when <paramref name="signalId"/> is null.</summary>
     public async Task MoveAsync(Report report, Guid moderatorId, Guid? signalId, CancellationToken cancellationToken = default)
     {
         EnsurePublished(report);
-        await PlaceInSignalAsync(report, moderatorId, signalId, cancellationToken);
+        var placedIn = await PlaceInSignalAsync(report, moderatorId, signalId, cancellationToken);
+        await AnnounceAsync(report, NotificationType.ReportMoved, placedIn);
     }
 
     /// <summary>Takes a published report off its signal again, with a reason its owner sees.</summary>
@@ -84,19 +92,25 @@ public class ModerationManager : DomainService
         await _reportEventRepository.InsertAsync(
             new ReportEvent(GuidGenerator.Create(), report.Id, ReportEventType.Unpublished, moderatorId, Clock.Now),
             cancellationToken: cancellationToken);
+        await AnnounceAsync(report, NotificationType.ReportUnpublished, null);
     }
 
-    private async Task PlaceInSignalAsync(Report report, Guid moderatorId, Guid? signalId, CancellationToken cancellationToken)
+    /// <returns>The signal the report is in now.</returns>
+    private async Task<Guid> PlaceInSignalAsync(Report report, Guid moderatorId, Guid? signalId, CancellationToken cancellationToken)
     {
         if (signalId is null)
         {
-            await _signalLinkManager.CreateForAsync(report, moderatorId, cancellationToken);
-            return;
+            return (await _signalLinkManager.CreateForAsync(report, moderatorId, cancellationToken)).Id;
         }
 
         var signal = await _signalRepository.GetAsync(signalId.Value, cancellationToken: cancellationToken);
         await _signalLinkManager.LinkAsync(report, signal, SignalLinkType.Manual, null, moderatorId, cancellationToken);
+        return signal.Id;
     }
+
+    /// <summary>Handled when the unit of work completes, inside it: the notification is stored with the decision.</summary>
+    private Task AnnounceAsync(Report report, NotificationType type, Guid? signalId) =>
+        _localEventBus.PublishAsync(new ReportModeratedEvent(report.Id, report.OwnerId, report.Title, type, signalId));
 
     private static void EnsurePublished(Report report)
     {
@@ -125,6 +139,7 @@ public class ModerationManager : DomainService
         var openCase = await GetOpenCaseAsync(report, moderatorId, cancellationToken);
         report.Reject(reason, note);
         await CloseAsync(report, openCase, ModerationDecision.Rejected, reason, note, moderatorId, ReportEventType.Rejected, cancellationToken);
+        await AnnounceAsync(report, NotificationType.ReportRejected, null);
     }
 
     /// <summary>The owner gets the report back as a draft; the note says what to change.</summary>
@@ -136,6 +151,7 @@ public class ModerationManager : DomainService
         report.RequestChanges(reason, note);
         await CloseAsync(report, openCase, ModerationDecision.ChangesRequested, reason, note, moderatorId,
             ReportEventType.ChangesRequested, cancellationToken);
+        await AnnounceAsync(report, NotificationType.ReportChangesRequested, null);
     }
 
     private async Task<ModerationCase> GetOpenCaseAsync(Report report, Guid moderatorId, CancellationToken cancellationToken)

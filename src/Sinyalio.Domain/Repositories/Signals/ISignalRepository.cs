@@ -10,6 +10,9 @@ using Volo.Abp.Domain.Repositories;
 namespace Sinyalio.Repositories.Signals;
 
 /// <summary>What a signal's counters are rebuilt from: one active report, without its text or exact place.</summary>
+/// <summary>One person's current answer about a signal.</summary>
+public sealed record ConfirmationFacts(Guid UserId, ConfirmationType Type, DateTime ObservedAt);
+
 public sealed record LinkedReportFacts(Guid OwnerId, DateTime ObservedAt, Point PublicLocation, Guid AreaId);
 
 public sealed record SignalCandidate(Signal Signal, double DistanceMeters);
@@ -27,6 +30,11 @@ public interface ISignalRepository : IRepository<Signal, Guid>
     Task<SignalReport?> FindActiveLinkAsync(Guid reportId, CancellationToken cancellationToken = default);
 
     Task<List<LinkedReportFacts>> GetLinkedReportFactsAsync(Guid signalId, CancellationToken cancellationToken = default);
+
+    Task<List<ConfirmationFacts>> GetConfirmationFactsAsync(Guid signalId, CancellationToken cancellationToken = default);
+
+    /// <summary>The people following the signal.</summary>
+    Task<List<Guid>> GetFollowerIdsAsync(Guid signalId, CancellationToken cancellationToken = default);
 
     /// <summary>Published signals of the category near a point and observed since <paramref name="since"/>, nearest first.</summary>
     Task<List<SignalCandidate>> GetCandidatesAsync(Guid categoryId, Point near, double radiusMeters, DateTime since, int maxCount,
