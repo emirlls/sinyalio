@@ -8,6 +8,9 @@ public class SignalOptions
     /// <summary>Independent contributors at which an emerging signal becomes active.</summary>
     public int ActiveContributorThreshold { get; set; } = 3;
 
+    /// <summary>"Sorun düzeldi" votes needed, beyond outnumbering the people still affected, to resolve a signal.</summary>
+    public int ResolvedVoteThreshold { get; set; } = 3;
+
     /// <summary>How far from a report a signal may be to be offered for linking.</summary>
     public double CandidateRadiusMeters { get; set; } = 300;
 

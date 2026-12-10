@@ -104,11 +104,13 @@ public class SignalLinkManager : DomainService
             : new SignalStatistics(
                 reports.Count,
                 reports.Select(r => r.OwnerId).Distinct().Count(),
+                0,
+                0,
                 reports.Min(r => r.ObservedAt),
                 reports.Max(r => r.ObservedAt),
                 CentreOf(reports.Select(r => r.PublicLocation)),
                 reports.MinBy(r => r.ObservedAt)!.AreaId);
-        signal.Apply(stats, _options.ActiveContributorThreshold, Clock.Now);
+        signal.Apply(stats, _options, Clock.Now);
         await _signalRepository.UpdateAsync(signal, autoSave: true, cancellationToken);
     }
 

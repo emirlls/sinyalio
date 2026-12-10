@@ -1,6 +1,8 @@
 using System;
 using NetTopologySuite.Geometries;
 using Sinyalio.Enums;
+using Sinyalio.Events.Signals;
+using Sinyalio.Managers.Signals;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 
@@ -32,6 +34,12 @@ public class Signal : AuditedAggregateRoot<Guid>
     /// <summary>Independent people behind the reports.</summary>
     public int ContributorCount { get; private set; }
 
+    /// <summary>People who said they have the problem too.</summary>
+    public int ConfirmationCount { get; private set; }
+
+    /// <summary>People who said the problem is gone.</summary>
+    public int ResolvedVoteCount { get; private set; }
+
     public SignalStatus Status { get; private set; }
 
     public InstitutionStatus InstitutionStatus { get; private set; }
@@ -59,14 +67,18 @@ public class Signal : AuditedAggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Takes the counters rebuilt from the active reports. With none left the signal leaves the public map but keeps
-    /// its place; while the status is automatic (emerging/active) the contributor threshold decides it.
+    /// Takes the counters rebuilt from the active reports and the confirmations. With no reports left the signal leaves
+    /// the public map but keeps its place. While the status is the community's (emerging, active, resolved) the counts
+    /// decide it: enough "resolved" votes outnumbering the people still affected resolve it, otherwise the contributor
+    /// threshold makes it active. A change is announced to the signal's followers.
     /// </summary>
-    public void Apply(SignalStatistics stats, int activeThreshold, DateTime now)
+    public void Apply(SignalStatistics stats, SignalOptions options, DateTime now)
     {
         LastCalculatedAt = now;
         ReportCount = stats.ReportCount;
         ContributorCount = stats.ContributorCount;
+        ConfirmationCount = stats.ConfirmationCount;
+        ResolvedVoteCount = stats.ResolvedVoteCount;
         IsPublished = stats.ReportCount > 0;
         if (!IsPublished)
         {
@@ -77,9 +89,30 @@ public class Signal : AuditedAggregateRoot<Guid>
         LastObservedAt = stats.LastObservedAt ?? LastObservedAt;
         Center = stats.Center ?? Center;
         AreaId = stats.AreaId ?? AreaId;
-        if (Status is SignalStatus.Emerging or SignalStatus.Active)
+        if (Status is SignalStatus.Emerging or SignalStatus.Active or SignalStatus.Resolved)
         {
-            Status = ContributorCount >= activeThreshold ? SignalStatus.Active : SignalStatus.Emerging;
+            ChangeStatus(CommunityStatus(options));
         }
+    }
+
+    private SignalStatus CommunityStatus(SignalOptions options)
+    {
+        if (ResolvedVoteCount >= options.ResolvedVoteThreshold && ResolvedVoteCount > ContributorCount)
+        {
+            return SignalStatus.Resolved;
+        }
+
+        return ContributorCount >= options.ActiveContributorThreshold ? SignalStatus.Active : SignalStatus.Emerging;
+    }
+
+    private void ChangeStatus(SignalStatus status)
+    {
+        if (status == Status)
+        {
+            return;
+        }
+
+        Status = status;
+        AddLocalEvent(new SignalStatusChangedEvent(Id, Title, status));
     }
 }

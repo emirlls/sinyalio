@@ -47,5 +47,13 @@ public static class ExceptionCodes
     {
         private const string CodePrefix = $"{Prefix}Signal:";
         public const string CategoryMismatch = $"{CodePrefix}001";
+        public const string NotPublished = $"{CodePrefix}002";
+        public const string ObservedInFuture = $"{CodePrefix}003";
+    }
+
+    public static class Notification
+    {
+        private const string CodePrefix = $"{Prefix}Notification:";
+        public const string NotFound = $"{CodePrefix}001";
     }
 }
