@@ -18,8 +18,7 @@ public class PostgisFixture : IAsyncLifetime
     /// <summary>Read by <see cref="SinyalioIntegrationTestModule"/> while the ABP application of a test is built.</summary>
     public static string ConnectionString { get; private set; } = string.Empty;
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
-        .WithImage(Image)
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image)
         .WithDatabase("sinyalio")
         .WithUsername("sinyalio")
         .WithPassword("sinyalio")

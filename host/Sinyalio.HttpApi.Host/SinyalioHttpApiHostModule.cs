@@ -55,41 +55,32 @@ using Volo.Abp.UI.Navigation.Urls;
 namespace Sinyalio;
 
 [DependsOn(
-    typeof(SinyalioApplicationModule),
-    typeof(SinyalioEntityFrameworkCoreModule),
+    typeof(SinyalioHostCoreModule),
     typeof(SinyalioHttpApiModule),
     typeof(AbpAutofacModule),
     typeof(AbpAspNetCoreSerilogModule),
     typeof(AbpSwashbuckleModule),
-    typeof(AbpEntityFrameworkCorePostgreSqlModule),
     typeof(AbpBlobStoringFileSystemModule),
-    typeof(AbpAccountApplicationModule),
     typeof(AbpAccountHttpApiModule),
-    typeof(AbpIdentityAspNetCoreModule),
-    typeof(AbpIdentityEntityFrameworkCoreModule),
     typeof(AbpOpenIddictAspNetCoreModule),
-    typeof(AbpOpenIddictEntityFrameworkCoreModule),
-    // Platform administration: users, roles, tenants (companies) and permission grants,
+    // Platform administration: users, roles, tenants (organizations) and permission grants,
     // protected by the ABP permissions that only the admin role holds.
     typeof(AbpIdentityApplicationModule),
     typeof(AbpIdentityHttpApiModule),
     typeof(AbpPermissionManagementApplicationModule),
     typeof(AbpPermissionManagementHttpApiModule),
-    typeof(AbpPermissionManagementDomainIdentityModule),
-    typeof(AbpPermissionManagementDomainOpenIddictModule),
-    typeof(AbpPermissionManagementEntityFrameworkCoreModule),
-    typeof(AbpSettingManagementEntityFrameworkCoreModule),
-    typeof(AbpAuditLoggingEntityFrameworkCoreModule),
     typeof(AbpTenantManagementApplicationModule),
-    typeof(AbpTenantManagementHttpApiModule),
-    typeof(AbpTenantManagementEntityFrameworkCoreModule)
+    typeof(AbpTenantManagementHttpApiModule)
 )]
+/// <summary>
+/// The web host: HTTP pipeline, token server, API documentation, CORS and health endpoints on top of
+/// <see cref="SinyalioHostCoreModule"/>, which holds everything that also runs without a web server.
+/// </summary>
 public class SinyalioHttpApiHostModule : AbpModule
 {
     private const string LiveHealthPath = "/health";
     private const string ReadyHealthPath = "/health/ready";
     private const string DatabaseHealthCheckName = "database";
-    private const string ApplicationName = "Sinyalio";
 
     public override void PreConfigureServices(ServiceConfigurationContext context)
     {
@@ -138,21 +129,13 @@ public class SinyalioHttpApiHostModule : AbpModule
     {
         var configuration = context.Services.GetConfiguration();
 
-        Configure<AbpClockOptions>(options => options.Kind = DateTimeKind.Utc);
-        Configure<AbpMultiTenancyOptions>(options => options.IsEnabled = true);
         // Claims that can change during a session (e.g. a confirmed email, a new name) are read from the user, not
         // from the token issued at sign-in; the cache behind them is cleared whenever the user changes.
         Configure<AbpClaimsPrincipalFactoryOptions>(options => options.IsDynamicClaimsEnabled = true);
-        Configure<AbpLocalizationOptions>(options =>
-        {
-            options.Languages.Add(new LanguageInfo("tr", "tr", "Türkçe"));
-            options.Languages.Add(new LanguageInfo("en", "en", "English"));
-        });
 
         // No list endpoint needs more than a page of 100; larger requests are rejected instead of loading thousands of rows.
         LimitedResultRequestDto.MaxMaxResultCount = PagingConstants.MaxPageSize;
 
-        ConfigureDatabase(context);
         ConfigureAuthentication(context, configuration);
         ConfigureForwardedHeaders(context, configuration);
         ConfigureBlobStoring(configuration);
@@ -161,21 +144,6 @@ public class SinyalioHttpApiHostModule : AbpModule
         ConfigureCors(context, configuration);
         ConfigureHealthChecks(context);
         ConfigureAuditing();
-        ConfigureEmailing(context, configuration);
-    }
-
-    private static void ConfigureDatabase(ServiceConfigurationContext context)
-    {
-        context.Services.AddAbpDbContext<SinyalioHttpApiHostDbContext>(options =>
-        {
-            options.AddDefaultRepositories(includeAllEntities: true);
-        });
-
-        context.Services.Configure<AbpDbContextOptions>(options => options.UseNpgsql(npgsql =>
-        {
-            npgsql.MigrationsHistoryTable(DatabaseConstants.MigrationHistoryTable);
-            npgsql.UseNetTopologySuite();
-        }));
     }
 
     private static void ConfigureAuthentication(ServiceConfigurationContext context, IConfiguration configuration)
@@ -318,31 +286,7 @@ public class SinyalioHttpApiHostModule : AbpModule
             options.IgnoredUrls.Add("/api/account/verify-password-reset-token");
             options.IgnoredUrls.Add("/api/account/reset-password");
             options.IgnoredUrls.Add("/api/account/confirm-email");
-            options.IgnoredUrls.Add($"/{SinyalioRemoteServiceConsts.RoutePrefix}/account/email-confirmation/confirm");
         });
-    }
-
-    /// <summary>
-    /// Password-reset mails link to the web client (App:ClientUrl). SMTP itself is configured through the
-    /// Abp.Mailing.* settings (Settings__ environment variables on the server); debug builds log mails instead of sending them.
-    /// </summary>
-    private void ConfigureEmailing(ServiceConfigurationContext context, IConfiguration configuration)
-    {
-        Configure<AppUrlOptions>(options =>
-        {
-            var app = options.Applications[ApplicationName];
-            app.RootUrl = configuration["App:ClientUrl"];
-            app.Urls[AccountUrlNames.PasswordReset] = "reset-password";
-        });
-
-        // A reset link is a password substitute in an inbox; it should not stay valid for ABP's default of a day.
-        Configure<AbpPasswordResetTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(2));
-        // A confirmation link only proves ownership of the address, so a new user gets a whole day for it.
-        Configure<AbpEmailConfirmationTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(24));
-
-#if DEBUG
-        context.Services.Replace(ServiceDescriptor.Singleton<IEmailSender, NullEmailSender>());
-#endif
     }
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)

@@ -16,7 +16,7 @@ public class MissingPostgisTests
     [Fact]
     public async Task Migrating_a_database_without_postgis_fails_loudly()
     {
-        await using var container = new PostgreSqlBuilder().WithImage("postgres:17-alpine").Build();
+        await using var container = new PostgreSqlBuilder("postgres:17-alpine").Build();
         await container.StartAsync();
 
         await using var db = PostgisFixture.CreateDbContext(container.GetConnectionString());
