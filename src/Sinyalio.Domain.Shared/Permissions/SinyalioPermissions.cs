@@ -1,0 +1,45 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Volo.Abp.Reflection;
+
+namespace Sinyalio.Permissions;
+
+/// <summary>
+/// Platform-level permissions, one group per feature. Citizen permissions go to every registered user through the
+/// default citizen role, moderator permissions to the moderator role; organization permissions are granted per tenant
+/// from the member's organization role. Who may act on a given record is still decided by the domain rules.
+/// </summary>
+public static class SinyalioPermissions
+{
+    public const string Prefix = "Sinyalio";
+
+    private static readonly Type[] FeaturePermissionTypes = [];
+
+    /// <summary>What every registered user needs to report and follow problems.</summary>
+    private static readonly string[] CitizenPermissions = [];
+
+    /// <summary>What moderators need on top of the citizen permissions.</summary>
+    private static readonly string[] ModeratorPermissions = [];
+
+    public static IReadOnlyList<string> GetAll()
+    {
+        return FeaturePermissionTypes
+            .SelectMany(ReflectionHelper.GetPublicConstantsRecursively)
+            .Where(IsPermissionName)
+            .ToList();
+    }
+
+    public static IReadOnlyList<string> GetCitizenPermissions()
+    {
+        return CitizenPermissions;
+    }
+
+    public static IReadOnlyList<string> GetModeratorPermissions()
+    {
+        return ModeratorPermissions;
+    }
+
+    /// <summary>Permission names are <c>Sinyalio.{Feature}.{Type}</c>; group names (<c>Sinyalio.{Feature}</c>) are skipped.</summary>
+    private static bool IsPermissionName(string name) => name.Count(c => c == '.') == 2;
+}

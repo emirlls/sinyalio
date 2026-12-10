@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sinyalio.Domain.Shared/Sinyalio.Domain.Shared.csproj" />
+    <Project Path="src/Sinyalio.Domain/Sinyalio.Domain.csproj" />
+    <Project Path="src/Sinyalio.Application.Contracts/Sinyalio.Application.Contracts.csproj" />
+    <Project Path="src/Sinyalio.Application/Sinyalio.Application.csproj" />
+    <Project Path="src/Sinyalio.EntityFrameworkCore/Sinyalio.EntityFrameworkCore.csproj" />
+    <Project Path="src/Sinyalio.HttpApi/Sinyalio.HttpApi.csproj" />
+  </Folder>
+</Solution>

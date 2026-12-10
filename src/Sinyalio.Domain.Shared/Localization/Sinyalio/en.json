@@ -1,0 +1,8 @@
+{
+  "culture": "en",
+  "texts": {
+    "Role:citizen": "Citizen",
+    "Role:moderator": "Moderator",
+    "Sinyalio:Account:001": "The e-mail confirmation link is invalid or has expired."
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "culture": "tr",
+  "texts": {
+    "Role:citizen": "Vatandaş",
+    "Role:moderator": "Moderatör",
+    "Sinyalio:Account:001": "E-posta doğrulama bağlantısı geçersiz ya da süresi dolmuş."
+  }
+}

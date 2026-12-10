@@ -1,0 +1,13 @@
+using Volo.Abp.Data;
+using Volo.Abp.EntityFrameworkCore;
+
+namespace Sinyalio.EntityFrameworkCore;
+
+/// <summary>
+/// Repositories depend on this interface rather than the concrete context, so a host application can
+/// merge the module into its own DbContext with <c>[ReplaceDbContext(typeof(ISinyalioDbContext))]</c>.
+/// </summary>
+[ConnectionStringName(SinyalioDbProperties.ConnectionStringName)]
+public interface ISinyalioDbContext : IEfCoreDbContext
+{
+}
