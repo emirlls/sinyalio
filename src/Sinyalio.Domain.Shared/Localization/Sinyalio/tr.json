@@ -40,6 +40,16 @@
     "Category:noise-venue": "Mekân gürültüsü",
     "Category:water": "Su ve altyapı",
     "Category:water-outage": "Su kesintisi",
-    "Category:sewage": "Kanalizasyon ve taşkın"
+    "Category:sewage": "Kanalizasyon ve taşkın",
+    "Sinyalio:Report:001": "Gönderilmiş bildirim değiştirilemez.",
+    "Sinyalio:Report:002": "Yalnızca gönderilmiş bildirim geri çekilebilir; taslağı silebilirsin.",
+    "Sinyalio:Report:003": "Gözlem zamanı gelecekte ya da {days} günden eski olamaz.",
+    "Sinyalio:Report:004": "Bir bildirime en fazla {max} fotoğraf eklenebilir.",
+    "Sinyalio:Report:005": "Bu fotoğraf bildirime zaten eklenmiş.",
+    "Sinyalio:Report:006": "Seçilen konum Sinyalio'nun hizmet verdiği illerin dışında.",
+    "Sinyalio:Report:007": "24 saatte en fazla {limit} bildirim gönderebilirsin.",
+    "Sinyalio:Report:008": "Kategori ya da alt kategori geçersiz.",
+    "Sinyalio:Report:009": "Yalnızca JPEG, PNG ve WebP fotoğraflar eklenebilir.",
+    "Sinyalio:Report:010": "Fotoğraf en fazla {maxMegabytes} MB olabilir."
   }
 }

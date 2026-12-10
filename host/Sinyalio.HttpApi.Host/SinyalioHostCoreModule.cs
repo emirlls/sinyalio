@@ -7,6 +7,7 @@ using Sinyalio.Account;
 using Sinyalio.Constants;
 using Sinyalio.Data.Areas;
 using Sinyalio.Emailing;
+using Sinyalio.Managers.Reports;
 using Sinyalio.EntityFrameworkCore;
 using Volo.Abp.Account;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
@@ -71,6 +72,7 @@ public class SinyalioHostCoreModule : AbpModule
         ConfigureDatabase(context);
         ConfigureEmailing(context, configuration);
         Configure<AreaSeedOptions>(configuration.GetSection("AreaSeed"));
+        Configure<ReportOptions>(configuration.GetSection(ReportOptions.SectionName));
     }
 
     private static void ConfigureDatabase(ServiceConfigurationContext context)

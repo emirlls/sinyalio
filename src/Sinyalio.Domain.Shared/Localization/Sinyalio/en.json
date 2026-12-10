@@ -40,6 +40,16 @@
     "Category:noise-venue": "Venue noise",
     "Category:water": "Water and infrastructure",
     "Category:water-outage": "Water outages",
-    "Category:sewage": "Sewage and flooding"
+    "Category:sewage": "Sewage and flooding",
+    "Sinyalio:Report:001": "A submitted report can no longer be changed.",
+    "Sinyalio:Report:002": "Only a submitted report can be withdrawn; delete a draft instead.",
+    "Sinyalio:Report:003": "The observation time cannot be in the future or more than {days} days ago.",
+    "Sinyalio:Report:004": "A report can have at most {max} photos.",
+    "Sinyalio:Report:005": "This photo is already attached to the report.",
+    "Sinyalio:Report:006": "The chosen place is outside the provinces Sinyalio serves.",
+    "Sinyalio:Report:007": "You can submit at most {limit} reports in 24 hours.",
+    "Sinyalio:Report:008": "The category or subcategory is not valid.",
+    "Sinyalio:Report:009": "Only JPEG, PNG and WebP photos can be attached.",
+    "Sinyalio:Report:010": "A photo can be at most {maxMegabytes} MB."
   }
 }

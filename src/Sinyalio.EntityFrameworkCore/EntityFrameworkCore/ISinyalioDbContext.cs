@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
+using Sinyalio.Entities.Reports;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -16,4 +17,8 @@ public interface ISinyalioDbContext : IEfCoreDbContext
     DbSet<Category> Categories { get; }
 
     DbSet<Area> Areas { get; }
+
+    DbSet<Report> Reports { get; }
+
+    DbSet<ReportEvent> ReportEvents { get; }
 }
