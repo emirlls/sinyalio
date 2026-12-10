@@ -42,6 +42,20 @@ public class AreaAppServiceTests : SinyalioIntegrationTestBase
         district.Longitude.ShouldBe(data.Longitude);
     }
 
+    [Fact]
+    public async Task An_area_carries_the_box_its_boundary_spans_so_a_map_can_show_all_of_it()
+    {
+        var data = await CreateCityAsync();
+
+        var city = (await Service.SearchAsync(new AreaSearchInput { Filter = $"şehir{data.Token}" })).Items.ShouldHaveSingleItem();
+
+        city.Bounds.ShouldNotBeNull();
+        city.Bounds.West.ShouldBe(data.Longitude - 0.30, 1e-9);
+        city.Bounds.South.ShouldBe(data.Latitude - 0.30, 1e-9);
+        city.Bounds.East.ShouldBe(data.Longitude + 0.30, 1e-9);
+        city.Bounds.North.ShouldBe(data.Latitude + 0.30, 1e-9);
+    }
+
     [Theory]
     [InlineData("k", 20)]
     [InlineData("kadıköy", 51)]

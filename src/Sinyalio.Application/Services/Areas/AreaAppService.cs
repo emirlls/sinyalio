@@ -66,6 +66,18 @@ public class AreaAppService : SinyalioAppService, IAreaAppService
         Name = area.Name,
         DisplayPath = area.DisplayPath,
         Latitude = area.Center?.Y,
-        Longitude = area.Center?.X
+        Longitude = area.Center?.X,
+        Bounds = ToBounds(area)
     };
+
+    private static AreaBoundsDto? ToBounds(Area area)
+    {
+        if (area.Boundary is null || area.Boundary.IsEmpty)
+        {
+            return null;
+        }
+
+        var box = area.Boundary.EnvelopeInternal;
+        return new AreaBoundsDto { West = box.MinX, South = box.MinY, East = box.MaxX, North = box.MaxY };
+    }
 }
