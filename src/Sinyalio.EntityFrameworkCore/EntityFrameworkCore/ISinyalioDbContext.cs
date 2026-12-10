@@ -40,4 +40,5 @@ public interface ISinyalioDbContext : IEfCoreDbContext
     DbSet<Organization> Organizations { get; }
     DbSet<OrganizationMembership> OrganizationMemberships { get; }
     DbSet<OrganizationAreaScope> OrganizationAreaScopes { get; }
+    DbSet<OrganizationExport> OrganizationExports { get; }
 }

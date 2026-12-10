@@ -38,6 +38,26 @@ public class EfCoreAreaRepository : EfCoreRepository<ISinyalioDbContext, Area, G
             .ToListAsync(GetCancellationToken(cancellationToken));
     }
 
+    public async Task<List<Guid>> GetSelfAndDescendantIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        var queryable = await GetQueryableAsync();
+        var found = ids.ToHashSet();
+        var level = ids.ToList();
+        // City, district, neighbourhood: a few levels, one query each.
+        while (level.Count > 0)
+        {
+            var parents = level;
+            level = (await queryable
+                    .Where(a => a.ParentId != null && parents.Contains(a.ParentId.Value))
+                    .Select(a => a.Id)
+                    .ToListAsync(GetCancellationToken(cancellationToken)))
+                .Where(found.Add)
+                .ToList();
+        }
+
+        return found.ToList();
+    }
+
     public async Task<List<Area>> GetChildrenAsync(Guid? parentId, CancellationToken cancellationToken = default)
     {
         return await (await GetQueryableAsync())

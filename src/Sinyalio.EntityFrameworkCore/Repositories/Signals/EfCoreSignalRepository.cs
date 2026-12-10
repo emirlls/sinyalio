@@ -10,6 +10,7 @@ using Sinyalio.Entities.Reports;
 using Sinyalio.Entities.Signals;
 using Sinyalio.EntityFrameworkCore;
 using Sinyalio.Enums;
+using Sinyalio.Organizations;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -72,7 +73,7 @@ public class EfCoreSignalRepository : EfCoreRepository<ISinyalioDbContext, Signa
     public async Task<List<Signal>> GetPublishedListAsync(SignalQuery query, int skipCount, int maxResultCount,
         CancellationToken cancellationToken = default)
     {
-        return await Published(await GetQueryableAsync(), query)
+        return await Published(await GetDbContextAsync(), query)
             .OrderByDescending(s => s.LastObservedAt)
             .ThenBy(s => s.Id)
             .Skip(skipCount)
@@ -82,7 +83,30 @@ public class EfCoreSignalRepository : EfCoreRepository<ISinyalioDbContext, Signa
 
     public async Task<long> CountPublishedAsync(SignalQuery query, CancellationToken cancellationToken = default)
     {
-        return await Published(await GetQueryableAsync(), query).LongCountAsync(GetCancellationToken(cancellationToken));
+        return await Published(await GetDbContextAsync(), query).LongCountAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<List<InsightSignal>> GetInsightSignalsAsync(SignalQuery query, CancellationToken cancellationToken = default)
+    {
+        var dbContext = await GetDbContextAsync();
+        var token = GetCancellationToken(cancellationToken);
+        var signals = Published(dbContext, query);
+        var ids = signals.Select(s => s.Id);
+        var rows = await signals
+            .Select(s => new { s.Id, s.CategoryId, s.Status, s.FirstObservedAt })
+            .ToListAsync(token);
+        var owners = await dbContext.SignalReports
+            .Where(l => l.IsActive && ids.Contains(l.SignalId))
+            .Join(dbContext.Reports, l => l.ReportId, r => r.Id, (l, r) => new { l.SignalId, UserId = r.OwnerId })
+            .ToListAsync(token);
+        var confirmers = await dbContext.SignalConfirmations
+            .Where(c => ids.Contains(c.SignalId))
+            .Select(c => new { c.SignalId, c.UserId })
+            .ToListAsync(token);
+        var people = owners.Concat(confirmers).ToLookup(p => p.SignalId, p => p.UserId);
+        return rows
+            .Select(s => new InsightSignal(s.Id, s.CategoryId, s.Status, s.FirstObservedAt, people[s.Id].Distinct().ToList()))
+            .ToList();
     }
 
     public async Task<List<PublicSignalReport>> GetPublicReportsAsync(Guid signalId, int skipCount, int maxResultCount,
@@ -108,9 +132,21 @@ public class EfCoreSignalRepository : EfCoreRepository<ISinyalioDbContext, Signa
     private static IQueryable<Report> PublicReports(ISinyalioDbContext dbContext, Guid signalId) =>
         ActiveReports(dbContext, signalId).Where(r => r.Visibility == ReportVisibility.Public);
 
-    private static IQueryable<Signal> Published(IQueryable<Signal> signals, SignalQuery query)
+    private static IQueryable<Signal> Published(ISinyalioDbContext dbContext, SignalQuery query)
     {
-        var result = signals.Where(s => s.IsPublished);
+        var result = dbContext.Signals.Where(s => s.IsPublished);
+        if (query.Ids is not null)
+        {
+            var ids = query.Ids.ToList();
+            result = result.Where(s => ids.Contains(s.Id));
+        }
+
+        if (query.AreaIds is not null)
+        {
+            var areaIds = query.AreaIds.ToList();
+            result = result.Where(s => areaIds.Contains(s.AreaId));
+        }
+
         if (query.Bounds is not null)
         {
             var box = Factory.ToGeometry(query.Bounds);
@@ -136,6 +172,14 @@ public class EfCoreSignalRepository : EfCoreRepository<ISinyalioDbContext, Signa
         if (query.To is not null)
         {
             result = result.Where(s => s.FirstObservedAt <= query.To);
+        }
+
+        if (query.SmallSensitive is { } small)
+        {
+            var sensitive = small.SensitiveCategoryIds.ToList();
+            result = result.Where(s => s.ContributorCount >= small.MinContributors || !dbContext.SignalReports.Any(l =>
+                l.SignalId == s.Id && l.IsActive && dbContext.Reports.Any(r => r.Id == l.ReportId &&
+                    (sensitive.Contains(r.CategoryId) || (r.SubCategoryId != null && sensitive.Contains(r.SubCategoryId.Value))))));
         }
 
         return result;

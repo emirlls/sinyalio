@@ -71,6 +71,7 @@ public class SinyalioHttpApiHostDbContext :
     public DbSet<Organization> Organizations { get; set; } = default!;
     public DbSet<OrganizationMembership> OrganizationMemberships { get; set; } = default!;
     public DbSet<OrganizationAreaScope> OrganizationAreaScopes { get; set; } = default!;
+    public DbSet<OrganizationExport> OrganizationExports { get; set; } = default!;
 
     // Identity
     public DbSet<IdentityUser> Users { get; set; } = default!;

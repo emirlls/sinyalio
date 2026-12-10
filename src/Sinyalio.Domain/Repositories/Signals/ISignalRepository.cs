@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using NetTopologySuite.Geometries;
 using Sinyalio.Entities.Signals;
 using Sinyalio.Enums;
+using Sinyalio.Organizations;
 using Volo.Abp.Domain.Repositories;
 
 namespace Sinyalio.Repositories.Signals;
@@ -20,7 +21,14 @@ public sealed record SignalCandidate(Signal Signal, double DistanceMeters);
 /// <param name="Bounds">Longitude/latitude box the centre must fall in.</param>
 /// <param name="From">Only signals observed on or after this time.</param>
 /// <param name="To">Only signals first observed on or before this time.</param>
-public sealed record SignalQuery(Envelope? Bounds, Guid? CategoryId, IReadOnlyCollection<SignalStatus>? Statuses, DateTime? From, DateTime? To);
+/// <param name="AreaIds">Only signals in these areas; an empty list matches nothing.</param>
+/// <param name="SmallSensitive">Leaves out sensitive signals too few people stand behind.</param>
+/// <param name="Ids">Only these signals.</param>
+public sealed record SignalQuery(Envelope? Bounds, Guid? CategoryId, IReadOnlyCollection<SignalStatus>? Statuses, DateTime? From, DateTime? To,
+    IReadOnlyCollection<Guid>? AreaIds = null, SmallSensitiveFilter? SmallSensitive = null, IReadOnlyCollection<Guid>? Ids = null);
+
+/// <summary>A signal is sensitive when an active report of it is in a sensitive category or subcategory.</summary>
+public sealed record SmallSensitiveFilter(IReadOnlyCollection<Guid> SensitiveCategoryIds, int MinContributors);
 
 /// <summary>A public report's text as anyone may read it: no owner, no place, no photos.</summary>
 public sealed record PublicSignalReport(Guid ReportId, string Title, string Description, DateTime ObservedAt, Guid AreaId);
@@ -44,6 +52,9 @@ public interface ISignalRepository : IRepository<Signal, Guid>
     Task<List<Signal>> GetPublishedListAsync(SignalQuery query, int skipCount, int maxResultCount, CancellationToken cancellationToken = default);
 
     Task<long> CountPublishedAsync(SignalQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>Every published signal matching the query, with the people behind it, for aggregate insight.</summary>
+    Task<List<InsightSignal>> GetInsightSignalsAsync(SignalQuery query, CancellationToken cancellationToken = default);
 
     /// <summary>The public reports of a signal, most recently observed first.</summary>
     Task<List<PublicSignalReport>> GetPublicReportsAsync(Guid signalId, int skipCount, int maxResultCount,

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sinyalio.Dtos.Organizations;
+using Sinyalio.Dtos.Signals;
 using Sinyalio.Permissions.Organizations;
 using Sinyalio.Services.Organizations;
 using Volo.Abp;
@@ -110,4 +111,35 @@ public class OrganizationAreaController : SinyalioController, IOrganizationAreaA
     [Authorize(OrganizationAreaPermissions.Manage)]
     public Task RemoveAsync(Guid id, CancellationToken cancellationToken = default)
         => _service.RemoveAsync(id, cancellationToken);
+}
+
+[Authorize(OrganizationInsightPermissions.Default)]
+[RemoteService(Name = SinyalioRemoteServiceConsts.RemoteServiceName)]
+[Area(SinyalioRemoteServiceConsts.ModuleName)]
+[Route(SinyalioRemoteServiceConsts.RoutePrefix + "/organization/insights")]
+public class OrganizationInsightController : SinyalioController, IOrganizationInsightAppService
+{
+    private readonly IOrganizationInsightAppService _service;
+
+    public OrganizationInsightController(IOrganizationInsightAppService service)
+    {
+        _service = service;
+    }
+
+    [HttpGet("signals")]
+    public Task<PagedResultDto<SignalSummaryDto>> GetSignalsAsync([FromQuery] OrganizationSignalListInput input, CancellationToken cancellationToken = default)
+        => _service.GetSignalsAsync(input, cancellationToken);
+
+    [HttpGet("summary")]
+    public Task<OrganizationSummaryDto> GetSummaryAsync(CancellationToken cancellationToken = default)
+        => _service.GetSummaryAsync(cancellationToken);
+
+    [HttpGet("trend")]
+    public Task<OrganizationTrendDto> GetTrendAsync(CancellationToken cancellationToken = default)
+        => _service.GetTrendAsync(cancellationToken);
+
+    [HttpPost("export")]
+    [Authorize(OrganizationInsightPermissions.Export)]
+    public Task<OrganizationExportFileDto> ExportAsync(OrganizationSignalFilterDto input, CancellationToken cancellationToken = default)
+        => _service.ExportAsync(input, cancellationToken);
 }

@@ -27,5 +27,8 @@ public interface IAreaRepository : IRepository<Area, Guid>
     Task<Dictionary<string, Guid>> GetIdsByExternalCodeAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Active areas whose boundary covers the point, the smallest (neighbourhood) first.</summary>
+    /// <summary>The given areas and every area inside them, at any depth.</summary>
+    Task<List<Guid>> GetSelfAndDescendantIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
     Task<List<Area>> GetContainingAsync(Point point, CancellationToken cancellationToken = default);
 }

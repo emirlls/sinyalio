@@ -31,6 +31,17 @@ public class OrganizationMembershipConfiguration : IEntityTypeConfiguration<Orga
     }
 }
 
+public class OrganizationExportConfiguration : IEntityTypeConfiguration<OrganizationExport>
+{
+    public void Configure(EntityTypeBuilder<OrganizationExport> builder)
+    {
+        builder.ToTable(SinyalioDbProperties.DbTablePrefix + DatabaseConstants.Tables.OrganizationExports, SinyalioDbProperties.DbSchema);
+        builder.ConfigureByConvention();
+        builder.Property(e => e.Filter).IsRequired().HasMaxLength(OrganizationExport.MaxFilterLength);
+        builder.HasIndex(e => new { e.TenantId, e.CreationTime });
+    }
+}
+
 public class OrganizationAreaScopeConfiguration : IEntityTypeConfiguration<OrganizationAreaScope>
 {
     public void Configure(EntityTypeBuilder<OrganizationAreaScope> builder)

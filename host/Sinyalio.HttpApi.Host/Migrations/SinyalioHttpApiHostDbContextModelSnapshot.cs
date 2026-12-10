@@ -492,6 +492,47 @@ namespace Sinyalio.Migrations
                     b.ToTable("organization_area_scopes", "sinyalio");
                 });
 
+            modelBuilder.Entity("Sinyalio.Entities.Organizations.OrganizationExport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creation_time");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("Filter")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("filter");
+
+                    b.Property<int>("RowCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_count");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_organization_exports");
+
+                    b.HasIndex("TenantId", "CreationTime")
+                        .HasDatabaseName("ix_organization_exports_tenant_id_creation_time");
+
+                    b.ToTable("organization_exports", "sinyalio");
+                });
+
             modelBuilder.Entity("Sinyalio.Entities.Organizations.OrganizationMembership", b =>
                 {
                     b.Property<Guid>("Id")
