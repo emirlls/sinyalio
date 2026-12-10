@@ -46,6 +46,13 @@ public class EfCoreAreaRepository : EfCoreRepository<ISinyalioDbContext, Area, G
             .ToListAsync(GetCancellationToken(cancellationToken));
     }
 
+    public async Task<Dictionary<string, Guid>> GetIdsByExternalCodeAsync(CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Select(a => new { a.ExternalCode, a.Id })
+            .ToDictionaryAsync(a => a.ExternalCode, a => a.Id, GetCancellationToken(cancellationToken));
+    }
+
     public async Task<List<Area>> GetContainingAsync(Point point, CancellationToken cancellationToken = default)
     {
         return await (await GetQueryableAsync())

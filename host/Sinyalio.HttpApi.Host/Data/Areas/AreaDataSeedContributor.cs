@@ -61,8 +61,7 @@ public class AreaDataSeedContributor : IDataSeedContributor, ITransientDependenc
             records = AreaSeedFile.Read(file);
         }
 
-        var idsByCode = (await _areaRepository.GetListAsync())
-            .ToDictionary(a => a.ExternalCode, a => a.Id);
+        var idsByCode = await _areaRepository.GetIdsByExternalCodeAsync();
         var added = 0;
         // The file lists parents first; inserting level by level keeps every parent saved before its children.
         foreach (var level in records.GroupBy(r => r.Type).OrderBy(g => g.Key))

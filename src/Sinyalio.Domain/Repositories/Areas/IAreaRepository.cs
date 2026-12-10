@@ -20,6 +20,9 @@ public interface IAreaRepository : IRepository<Area, Guid>
     /// <summary>Active areas directly under <paramref name="parentId"/> (the cities when null), by name.</summary>
     Task<List<Area>> GetChildrenAsync(Guid? parentId, CancellationToken cancellationToken = default);
 
+    /// <summary>The id of every area (active or not) by its external code, without loading boundaries.</summary>
+    Task<Dictionary<string, Guid>> GetIdsByExternalCodeAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Active areas whose boundary covers the point, the smallest (neighbourhood) first.</summary>
     Task<List<Area>> GetContainingAsync(Point point, CancellationToken cancellationToken = default);
 }
