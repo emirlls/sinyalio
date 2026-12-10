@@ -1,0 +1,18 @@
+namespace Sinyalio.Constants;
+
+public static class ReportConstants
+{
+    public const int TitleMinLength = 5;
+    public const int TitleMaxLength = 120;
+    public const int DescriptionMinLength = 10;
+    public const int DescriptionMaxLength = 2000;
+    public const int EnumMaxLength = 32;
+    public const int BlobNameMaxLength = 128;
+    public const int ContentTypeMaxLength = 64;
+    public const int Sha256Length = 64;
+
+    public const string ContainerName = "report-media";
+    public const string JpegContentType = "image/jpeg";
+    public const string PngContentType = "image/png";
+    public const string WebpContentType = "image/webp";
+}

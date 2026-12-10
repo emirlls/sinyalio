@@ -18,4 +18,19 @@ public static class ExceptionCodes
         private const string CodePrefix = $"{Prefix}Category:";
         public const string InvalidSlug = $"{CodePrefix}001";
     }
+
+    public static class Report
+    {
+        private const string CodePrefix = $"{Prefix}Report:";
+        public const string NotEditable = $"{CodePrefix}001";
+        public const string NotWithdrawable = $"{CodePrefix}002";
+        public const string InvalidObservedAt = $"{CodePrefix}003";
+        public const string TooManyAttachments = $"{CodePrefix}004";
+        public const string DuplicateAttachment = $"{CodePrefix}005";
+        public const string OutsideServiceArea = $"{CodePrefix}006";
+        public const string DailyLimitReached = $"{CodePrefix}007";
+        public const string InvalidCategory = $"{CodePrefix}008";
+        public const string UnsupportedMedia = $"{CodePrefix}009";
+        public const string AttachmentTooLarge = $"{CodePrefix}010";
+    }
 }
