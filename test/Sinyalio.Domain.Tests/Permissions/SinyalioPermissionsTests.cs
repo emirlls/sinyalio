@@ -1,5 +1,6 @@
 using System.Linq;
 using Shouldly;
+using Sinyalio.Permissions.Platform;
 using Xunit;
 
 namespace Sinyalio.Permissions;
@@ -20,5 +21,14 @@ public class SinyalioPermissionsTests
     {
         SinyalioPermissions.GetCitizenPermissions().ShouldBeUnique();
         SinyalioPermissions.GetModeratorPermissions().ShouldBeUnique();
+    }
+
+    /// <summary>The platform dashboard is for administrators, who hold every defined permission.</summary>
+    [Fact]
+    public void A_citizen_cannot_open_the_dashboard()
+    {
+        SinyalioPermissions.GetAll().ShouldContain(PlatformPermissions.Dashboard);
+        SinyalioPermissions.GetCitizenPermissions().ShouldNotContain(PlatformPermissions.Dashboard);
+        SinyalioPermissions.GetModeratorPermissions().ShouldNotContain(PlatformPermissions.Dashboard);
     }
 }

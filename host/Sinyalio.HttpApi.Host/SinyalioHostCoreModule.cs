@@ -1,3 +1,4 @@
+using Sinyalio.Platform;
 using System;
 using System.IO;
 using Microsoft.EntityFrameworkCore;
@@ -82,6 +83,7 @@ public class SinyalioHostCoreModule : AbpModule
         Configure<ReportOptions>(configuration.GetSection(ReportOptions.SectionName));
         Configure<SignalOptions>(configuration.GetSection(SignalOptions.SectionName));
         Configure<ModerationOptions>(configuration.GetSection(ModerationOptions.SectionName));
+        Configure<PlatformOptions>(configuration.GetSection(PlatformOptions.SectionName));
     }
 
     private static void ConfigureDatabase(ServiceConfigurationContext context)

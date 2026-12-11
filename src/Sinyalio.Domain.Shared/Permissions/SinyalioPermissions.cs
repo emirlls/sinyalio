@@ -5,6 +5,7 @@ using Sinyalio.Permissions.Categories;
 using Sinyalio.Enums;
 using Sinyalio.Permissions.Moderation;
 using Sinyalio.Permissions.Organizations;
+using Sinyalio.Permissions.Platform;
 using Sinyalio.Permissions.Privacy;
 using Sinyalio.Permissions.Reports;
 using Sinyalio.Permissions.Signals;
@@ -23,7 +24,7 @@ public static class SinyalioPermissions
 
     private static readonly Type[] FeaturePermissionTypes = [typeof(ReportPermissions), typeof(SignalPermissions), typeof(ModerationPermissions), typeof(CategoryPermissions), typeof(PrivacyPermissions), typeof(OrganizationPermissions),
         typeof(OrganizationMemberPermissions), typeof(OrganizationAreaPermissions), typeof(OrganizationInsightPermissions),
-        typeof(InstitutionActionPermissions)];
+        typeof(InstitutionActionPermissions), typeof(PlatformPermissions)];
 
     /// <summary>What every registered user needs to report and follow problems.</summary>
     private static readonly string[] CitizenPermissions = [
