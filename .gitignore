@@ -1,0 +1,33 @@
+.idea/
+.dotnet-cli/
+.nuget/
+**/bin/
+**/obj/
+**/node_modules/
+.env
+.env.*
+!.env.example
+Logs/
+
+## User-specific IDE files
+*.DotSettings.user
+*.suo
+*.user
+
+## Secrets & certificates (never commit real credentials)
+**/appsettings.secrets.json
+*.pfx
+
+# Archives may hold server secrets (database dumps, certificates); keep them out of git.
+*.tar.gz
+*.tgz
+sinyalio-secrets*
+
+
+# Executor scratch (plans/ledgers)
+.superpowers/
+
+# Notes, plans and tool settings stay on the developer's machine.
+*.md
+!/README.md
+.claude/

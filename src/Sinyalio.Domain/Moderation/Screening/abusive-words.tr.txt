@@ -1,0 +1,22 @@
+# Starting list of abusive words; each matches as a word stem. Avoid short stems that start ordinary words.
+salak
+aptal
+ahmak
+gerizekalı
+dangalak
+şerefsiz
+namussuz
+haysiyetsiz
+yavşak
+orospu
+kahpe
+puşt
+piç
+ibne
+pezevenk
+amına
+amcık
+siktir
+sikerim
+sikeyim
+yarrak

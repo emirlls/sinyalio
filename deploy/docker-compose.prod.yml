@@ -1,0 +1,76 @@
+# Production stack on the server (/opt/sinyalio/compose.yml). Secrets come from /opt/sinyalio/.env, which
+# deploy/server/app-setup.sh generates. Ports are published on the host's loopback interface only: the API for
+# nginx and PostgreSQL for SSH tunnels. Docker writes its own iptables rules, so a port published on all interfaces
+# would bypass ufw; never drop the 127.0.0.1 prefix. The ports (8090, 5433) differ from other stacks' defaults so
+# several projects can share one server.
+name: sinyalio
+
+services:
+  postgres:
+    # PostgreSQL 17 with PostGIS (report locations, area boundaries); pinned to a PostGIS release.
+    image: ${POSTGRES_IMAGE:-postgis/postgis:17-3.5}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sinyalio
+      POSTGRES_USER: sinyalio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run app-setup.sh first}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sinyalio -d sinyalio"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 1g
+
+  api:
+    image: sinyalio-api:${API_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      App__SelfUrl: https://${API_DOMAIN:?run app-setup.sh first}
+      App__CorsOrigins: https://${DOMAIN:?run app-setup.sh first}
+      # Mails (password reset, e-mail confirmation, notifications) link to the web client.
+      App__ClientUrl: https://${DOMAIN}
+      App__BehindReverseProxy: "true"
+      AuthServer__Authority: https://${API_DOMAIN}
+      AuthServer__RequireHttpsMetadata: "true"
+      AuthServer__UseDevelopmentCertificate: "false"
+      AuthServer__CertificatePath: /app/certs/openiddict.pfx
+      AuthServer__CertificatePassPhrase: ${OPENIDDICT_CERT_PASSWORD:?run app-setup.sh first}
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=sinyalio;Username=sinyalio;Password=${POSTGRES_PASSWORD}
+      Database__MigrateOnStartup: "true"
+      BlobStoring__FileSystemPath: /app/data/blobs
+      DataProtection__KeysPath: /app/data/keys
+      Seed__AdminEmail: ${ADMIN_EMAIL:?run app-setup.sh first}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:?run app-setup.sh first}
+      Settings__Abp.Mailing.DefaultFromAddress: ${MAIL_FROM_ADDRESS:-}
+      Settings__Abp.Mailing.DefaultFromDisplayName: Sinyalio
+      Settings__Abp.Mailing.Smtp.Host: ${SMTP_HOST:-}
+      Settings__Abp.Mailing.Smtp.Port: ${SMTP_PORT:-587}
+      Settings__Abp.Mailing.Smtp.UserName: ${SMTP_USERNAME:-}
+      Settings__Abp.Mailing.Smtp.Password: ${SMTP_PASSWORD:-}
+      Settings__Abp.Mailing.Smtp.EnableSsl: "true"
+      Settings__Abp.Mailing.Smtp.UseDefaultCredentials: "false"
+    volumes:
+      - ./secrets/openiddict.pfx:/app/certs/openiddict.pfx:ro
+      - ./data/blobs:/app/data/blobs
+      - ./data/keys:/app/data/keys
+    ports:
+      - "127.0.0.1:8090:8080"
+    healthcheck:
+      # The runtime image has no curl; bash can speak HTTP over /dev/tcp.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+    mem_limit: 1g
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

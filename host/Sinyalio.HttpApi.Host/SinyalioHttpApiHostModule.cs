@@ -1,0 +1,358 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Principal;
+using System.Threading.RateLimiting;
+using System.Threading.Tasks;
+using Sinyalio.UnitOfWork;
+using Sinyalio.Constants;
+using Sinyalio.EntityFrameworkCore;
+using Sinyalio.HealthChecks;
+using Sinyalio.RateLimiting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.OpenApi;
+using OpenIddict.Server.AspNetCore;
+using OpenIddict.Validation.AspNetCore;
+using Volo.Abp;
+using Volo.Abp.Account;
+using Volo.Abp.Application.Dtos;
+using Volo.Abp.AspNetCore.Auditing;
+using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.AspNetCore.Serilog;
+using Volo.Abp.AuditLogging.EntityFrameworkCore;
+using Volo.Abp.Autofac;
+using Volo.Abp.Emailing;
+using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.EntityFrameworkCore.PostgreSql;
+using Volo.Abp.Identity;
+using Volo.Abp.Identity.AspNetCore;
+using Volo.Abp.Identity.EntityFrameworkCore;
+using Volo.Abp.Localization;
+using Volo.Abp.Modularity;
+using Volo.Abp.MultiTenancy;
+using Volo.Abp.OpenIddict;
+using Volo.Abp.OpenIddict.EntityFrameworkCore;
+using Volo.Abp.PermissionManagement;
+using Volo.Abp.Security.Claims;
+using Volo.Abp.PermissionManagement.EntityFrameworkCore;
+using Volo.Abp.PermissionManagement.HttpApi;
+using Volo.Abp.PermissionManagement.Identity;
+using Volo.Abp.PermissionManagement.OpenIddict;
+using Volo.Abp.SettingManagement.EntityFrameworkCore;
+using Volo.Abp.Swashbuckle;
+using Volo.Abp.TenantManagement;
+using Volo.Abp.TenantManagement.EntityFrameworkCore;
+using Volo.Abp.Timing;
+using Volo.Abp.UI.Navigation.Urls;
+
+namespace Sinyalio;
+
+[DependsOn(
+    typeof(SinyalioHostCoreModule),
+    typeof(SinyalioHttpApiModule),
+    typeof(AbpAutofacModule),
+    typeof(AbpAspNetCoreSerilogModule),
+    typeof(AbpSwashbuckleModule),
+    typeof(AbpAccountHttpApiModule),
+    typeof(AbpOpenIddictAspNetCoreModule),
+    // Platform administration: users, roles, tenants (from the ABP host template; the app uses none) and permission grants,
+    // protected by the ABP permissions that only the admin role holds.
+    typeof(AbpIdentityApplicationModule),
+    typeof(AbpIdentityHttpApiModule),
+    typeof(AbpPermissionManagementApplicationModule),
+    typeof(AbpPermissionManagementHttpApiModule),
+    typeof(AbpTenantManagementApplicationModule),
+    typeof(AbpTenantManagementHttpApiModule)
+)]
+/// <summary>
+/// The web host: HTTP pipeline, token server, API documentation, CORS and health endpoints on top of
+/// <see cref="SinyalioHostCoreModule"/>, which holds everything that also runs without a web server.
+/// </summary>
+public class SinyalioHttpApiHostModule : AbpModule
+{
+    private const string LiveHealthPath = "/health";
+    private const string ReadyHealthPath = "/health/ready";
+    private const string DatabaseHealthCheckName = "database";
+
+    public override void PreConfigureServices(ServiceConfigurationContext context)
+    {
+        var configuration = context.Services.GetConfiguration();
+
+        PreConfigure<OpenIddictBuilder>(builder =>
+        {
+            builder.AddValidation(options =>
+            {
+                options.AddAudiences(AuthConstants.Audience);
+                options.UseLocalServer();
+                options.UseAspNetCore();
+            });
+        });
+
+        PreConfigure<OpenIddictServerBuilder>(builder =>
+        {
+            builder.SetAccessTokenLifetime(TimeSpan.FromHours(1));
+            builder.SetRefreshTokenLifetime(TimeSpan.FromDays(14));
+
+            // Behind the reverse proxy the request URL is not the public one; issue tokens for the public address.
+            var authority = configuration["AuthServer:Authority"];
+            if (!string.IsNullOrWhiteSpace(authority))
+            {
+                builder.SetIssuer(new Uri(authority));
+            }
+        });
+
+        if (!configuration.GetValue("AuthServer:UseDevelopmentCertificate", true))
+        {
+            PreConfigure<AbpOpenIddictAspNetCoreOptions>(options =>
+            {
+                options.AddDevelopmentEncryptionAndSigningCertificate = false;
+            });
+
+            PreConfigure<OpenIddictServerBuilder>(builder =>
+            {
+                builder.AddProductionEncryptionAndSigningCertificate(
+                    configuration["AuthServer:CertificatePath"]!,
+                    configuration["AuthServer:CertificatePassPhrase"]!);
+            });
+        }
+    }
+
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        var configuration = context.Services.GetConfiguration();
+
+        // Claims that can change during a session (e.g. a confirmed email, a new name) are read from the user, not
+        // from the token issued at sign-in; the cache behind them is cleared whenever the user changes.
+        Configure<AbpClaimsPrincipalFactoryOptions>(options => options.IsDynamicClaimsEnabled = true);
+
+        // No list endpoint needs more than a page of 100; larger requests are rejected instead of loading thousands of rows.
+        LimitedResultRequestDto.MaxMaxResultCount = PagingConstants.MaxPageSize;
+
+        ConfigureAuthentication(context, configuration);
+        ConfigureForwardedHeaders(context, configuration);
+        ConfigureDataProtection(context, configuration);
+        ConfigureSwagger(context);
+        ConfigureCors(context, configuration);
+        ConfigureRateLimiting(context, configuration);
+        ConfigureHealthChecks(context);
+        ConfigureAuditing();
+    }
+
+    private static void ConfigureAuthentication(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        context.Services.ForwardIdentityAuthenticationForBearer(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+
+        if (!configuration.GetValue<bool>("AuthServer:RequireHttpsMetadata"))
+        {
+            context.Services.Configure<OpenIddictServerAspNetCoreOptions>(options =>
+            {
+                options.DisableTransportSecurityRequirement = true;
+            });
+        }
+    }
+
+    /// <summary>
+    /// In production TLS ends at the reverse proxy, which talks to the API over plain HTTP on the loopback interface.
+    /// Reading X-Forwarded-Proto/For lets the API see the original HTTPS request and the real client address.
+    /// </summary>
+    private static void ConfigureForwardedHeaders(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        if (!configuration.GetValue<bool>("App:BehindReverseProxy"))
+        {
+            return;
+        }
+
+        context.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
+    }
+
+    /// <summary>
+    /// Password-reset and e-mail confirmation tokens are protected with these keys; on the server they live in a
+    /// mounted directory so a container restart or redeploy does not invalidate the links already sent.
+    /// </summary>
+    private static void ConfigureDataProtection(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        var dataProtection = context.Services.AddDataProtection().SetApplicationName("Sinyalio");
+        var keysPath = configuration["DataProtection:KeysPath"];
+        if (!string.IsNullOrWhiteSpace(keysPath))
+        {
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        }
+    }
+
+    /// <summary>Report photos live in a mounted directory of the single VDS.</summary>
+    private static void ConfigureSwagger(ServiceConfigurationContext context)
+    {
+        const string securitySchemeName = "oauth2";
+
+        context.Services.AddAbpSwaggerGen(options =>
+        {
+            options.SwaggerDoc("v1", new OpenApiInfo { Title = "Sinyalio API", Version = "v1" });
+            options.DocInclusionPredicate((_, description) => !description.RelativePath!.StartsWith("api/abp/"));
+            options.CustomSchemaIds(type => type.FullName);
+
+            options.AddSecurityDefinition(securitySchemeName, new OpenApiSecurityScheme
+            {
+                Type = SecuritySchemeType.OAuth2,
+                Description = "Log in with your user name / e-mail and password.",
+                Flows = new OpenApiOAuthFlows
+                {
+                    Password = new OpenApiOAuthFlow
+                    {
+                        TokenUrl = new Uri("/connect/token", UriKind.Relative),
+                        Scopes = new Dictionary<string, string> { [AuthConstants.Scope] = "Sinyalio API" }
+                    }
+                }
+            });
+            options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+            {
+                { new OpenApiSecuritySchemeReference(securitySchemeName, document), [AuthConstants.Scope] }
+            });
+
+            foreach (var xmlFile in Directory.GetFiles(AppContext.BaseDirectory, "Sinyalio.*.xml"))
+            {
+                options.IncludeXmlComments(xmlFile, includeControllerXmlComments: true);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Per-user limits on write endpoints (spec §7.4), on top of the daily report limit in the domain. One API instance
+    /// keeps the counters in memory (REFERENCE_MAPPING C2). Per-address limits (sign-in, sign-up, mail, reads) are
+    /// nginx's (deploy/server/nginx/sinyalio.conf).
+    /// </summary>
+    private static void ConfigureRateLimiting(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        var reportWrites = configuration.GetValue("RateLimiting:ReportWritesPerMinute", 10);
+        var participationWrites = configuration.GetValue("RateLimiting:ParticipationWritesPerMinute", 30);
+        context.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(RateLimitPolicies.ReportWrites, http => PerUser(http, reportWrites));
+            options.AddPolicy(RateLimitPolicies.ParticipationWrites, http => PerUser(http, participationWrites));
+            options.OnRejected = (rejected, _) =>
+            {
+                if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                {
+                    rejected.HttpContext.Response.Headers.RetryAfter = ((int)retryAfter.TotalSeconds).ToString();
+                }
+
+                return ValueTask.CompletedTask;
+            };
+        });
+
+        static RateLimitPartition<string> PerUser(HttpContext http, int permitLimit) => RateLimitPartition.GetFixedWindowLimiter(
+            http.User.FindUserId()?.ToString() ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1) });
+    }
+
+    /// <summary>Exact origins only; the client authenticates with a bearer header, so credentials stay disallowed.</summary>
+    private static void ConfigureCors(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        context.Services.AddCors(options =>
+        {
+            options.AddDefaultPolicy(builder =>
+            {
+                builder
+                    .WithOrigins(
+                        configuration["App:CorsOrigins"]?
+                            .Split(",", StringSplitOptions.RemoveEmptyEntries)
+                            .Select(origin => origin.Trim().RemovePostFix("/"))
+                            .ToArray() ?? [])
+                    .WithAbpExposedHeaders()
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    // Browsers then skip the OPTIONS check before each call (Chrome caps this at two hours).
+                    .SetPreflightMaxAge(TimeSpan.FromSeconds(CorsConstants.PreflightMaxAgeSeconds));
+            });
+        });
+    }
+
+    /// <summary><c>/health</c> (liveness, container health check) and <c>/health/ready</c>: the database.</summary>
+    private static void ConfigureHealthChecks(ServiceConfigurationContext context)
+    {
+        context.Services
+            .AddHealthChecks()
+            .AddCheck<DatabaseHealthCheck>(DatabaseHealthCheckName);
+    }
+
+    /// <summary>
+    /// The password-reset and e-mail confirmation requests carry their secret token in the body. Audit entries are
+    /// stored (audit_logs), so these requests are left out rather than copying working links into the audit store.
+    /// </summary>
+    private void ConfigureAuditing()
+    {
+        Configure<AbpAspNetCoreAuditingOptions>(options =>
+        {
+            options.IgnoredUrls.Add("/api/account/verify-password-reset-token");
+            options.IgnoredUrls.Add("/api/account/reset-password");
+            options.IgnoredUrls.Add("/api/account/confirm-email");
+        });
+    }
+
+    public override void OnApplicationInitialization(ApplicationInitializationContext context)
+    {
+        var app = context.GetApplicationBuilder();
+        var env = context.GetEnvironment();
+        var configuration = context.GetConfiguration();
+
+        if (configuration.GetValue<bool>("App:BehindReverseProxy"))
+        {
+            app.UseForwardedHeaders();
+        }
+
+        if (env.IsDevelopment())
+        {
+            app.UseDeveloperExceptionPage();
+        }
+
+        app.UseAbpRequestLocalization();
+        app.UseCorrelationId();
+        app.UseRouting();
+        app.UseCors();
+        app.UseAuthentication();
+        app.UseAbpOpenIddictValidation();
+        app.UseMultiTenancy();
+        // Not app.UseUnitOfWork(): see RequestUnitOfWorkMiddleware for why the commit must outlive the client.
+        app.UseMiddleware<RequestUnitOfWorkMiddleware>();
+        app.UseDynamicClaims();
+        app.UseAuthorization();
+        app.UseRateLimiter();
+
+        // The API reference is a development aid; production does not advertise its surface.
+        if (env.IsDevelopment())
+        {
+            app.UseSwagger();
+            app.UseAbpSwaggerUI(options =>
+            {
+                options.SwaggerEndpoint("/swagger/v1/swagger.json", "Sinyalio API");
+                options.OAuthClientId(configuration[AuthConstants.SwaggerClientIdKey] ?? AuthConstants.DefaultSwaggerClientId);
+                options.OAuthScopes(AuthConstants.Scope, "offline_access");
+            });
+        }
+
+        app.UseAuditing();
+        app.UseAbpSerilogEnrichers();
+        app.UseConfiguredEndpoints(endpoints =>
+        {
+            endpoints.MapHealthChecks(LiveHealthPath);
+            endpoints.MapHealthChecks(ReadyHealthPath);
+        });
+    }
+}
