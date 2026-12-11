@@ -71,7 +71,8 @@ public class SignalParticipationAppService : SinyalioAppService, ISignalParticip
         {
             Confirmation = confirmation?.Type,
             ConfirmedObservedAt = confirmation?.ObservedAt,
-            Following = await _followRepository.AnyAsync(f => f.SignalId == signalId && f.UserId == userId, cancellationToken)
+            Following = await _followRepository.AnyAsync(f => f.SignalId == signalId && f.UserId == userId, cancellationToken),
+            IsReporter = await _participationManager.IsReporterAsync(signalId, userId, cancellationToken)
         };
     }
 

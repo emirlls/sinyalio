@@ -44,6 +44,7 @@
     "Sinyalio:Signal:001": "Bir bildirim yalnızca kendi kategorisindeki bir sinyale bağlanabilir.",
     "Sinyalio:Signal:002": "Bu sinyal şu anda yayında değil.",
     "Sinyalio:Signal:003": "Gözlem zamanı ileri bir tarih olamaz.",
+    "Sinyalio:Signal:004": "Bu sinyalde senin bildirimin var; yalnızca sorunun çözüldüğünü bildirebilirsin.",
     "Sinyalio:Notification:001": "Bildirim bulunamadı.",
     "Email:Notification:Button": "Görüntüle",
     "Email:Notification:TurnOff": "Bu e-postaları Sinyalio'da Hesap sayfasından kapatabilirsin.",

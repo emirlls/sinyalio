@@ -44,6 +44,7 @@
     "Sinyalio:Signal:001": "A report can join only a signal of its own category.",
     "Sinyalio:Signal:002": "This signal is not published at the moment.",
     "Sinyalio:Signal:003": "The observation time cannot be in the future.",
+    "Sinyalio:Signal:004": "One of your reports is in this signal, so you can only say that the problem is resolved.",
     "Sinyalio:Notification:001": "Notification not found.",
     "Email:Notification:Button": "View",
     "Email:Notification:TurnOff": "You can turn these mails off on your Account page in Sinyalio.",
