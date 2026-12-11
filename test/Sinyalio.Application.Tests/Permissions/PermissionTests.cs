@@ -1,4 +1,7 @@
 using Sinyalio.Controllers.Me;
+using Sinyalio.Controllers.Platform;
+using Sinyalio.Permissions.Platform;
+using Sinyalio.Services.Platform;
 using Sinyalio.Services.Me;
 using Sinyalio.Permissions.Privacy;
 using Sinyalio.Permissions.Categories;
@@ -101,6 +104,19 @@ public class PermissionTests : SinyalioApplicationTestBase
         }
 
         SinyalioPermissions.GetModeratorPermissions().ShouldNotContain(PrivacyPermissions.Delete);
+    }
+
+    [Fact]
+    public void Only_administrators_may_see_users_and_their_reports()
+    {
+        foreach (var type in new[] { typeof(PlatformUserAppService), typeof(PlatformUserController) })
+        {
+            type.GetCustomAttributes<AuthorizeAttribute>().Select(a => a.Policy).ShouldContain(PlatformPermissions.Users, type.Name);
+        }
+
+        SinyalioPermissions.GetAll().ShouldContain(PlatformPermissions.Users);
+        SinyalioPermissions.GetCitizenPermissions().ShouldNotContain(PlatformPermissions.Users);
+        SinyalioPermissions.GetModeratorPermissions().ShouldNotContain(PlatformPermissions.Users);
     }
 
     [Fact]

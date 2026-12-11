@@ -73,6 +73,7 @@
     "Sinyalio:Category:002": "The matching distance must be 25–5000 meters and the window 1–90 days.",
     "Permission:Sinyalio.Platform": "Platform",
     "Permission:Sinyalio.Platform.Dashboard": "See the platform dashboard",
+    "Permission:Sinyalio.Platform.Users": "See users and their reports",
     "Permission:Sinyalio.Categories": "Categories",
     "Permission:Sinyalio.Categories.Default": "See matching settings",
     "Permission:Sinyalio.Categories.Manage": "Change matching settings",
