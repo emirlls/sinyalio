@@ -117,7 +117,7 @@ public class EfCoreSignalRepository : EfCoreRepository<ISinyalioDbContext, Signa
             .OrderByDescending(r => r.ObservedAt)
             .Skip(skipCount)
             .Take(maxResultCount)
-            .Select(r => new PublicSignalReport(r.Id, r.Title, r.Description, r.ObservedAt, r.AreaId))
+            .Select(r => new PublicSignalReport(r.Id, r.OwnerId, r.Title, r.Description, r.ObservedAt, r.AreaId))
             .ToListAsync(GetCancellationToken(cancellationToken));
     }
 

@@ -41,3 +41,20 @@ public class ModerationStandingConfiguration : IEntityTypeConfiguration<Moderati
         builder.HasIndex(s => s.OnProbation).HasFilter("on_probation");
     }
 }
+
+public class ReportFlagConfiguration : IEntityTypeConfiguration<ReportFlag>
+{
+    public void Configure(EntityTypeBuilder<ReportFlag> builder)
+    {
+        builder.ToTable(SinyalioDbProperties.DbTablePrefix + DatabaseConstants.Tables.ReportFlags, SinyalioDbProperties.DbSchema);
+        builder.ConfigureByConvention();
+
+        builder.Property(f => f.Reason).HasConversion<string>().HasMaxLength(ReportConstants.EnumMaxLength).IsRequired();
+        builder.Property(f => f.Note).HasMaxLength(ModerationConstants.FlagNoteMaxLength);
+
+        // A person flags a report once until a moderator decides; the decision deletes the flags.
+        builder.HasIndex(f => new { f.ReportId, f.UserId }).IsUnique();
+
+        builder.HasOne<Report>().WithMany().HasForeignKey(f => f.ReportId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

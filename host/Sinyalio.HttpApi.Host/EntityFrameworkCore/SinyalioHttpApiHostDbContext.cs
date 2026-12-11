@@ -61,6 +61,8 @@ public class SinyalioHttpApiHostDbContext :
 
     public DbSet<ModerationStanding> ModerationStandings { get; set; } = default!;
 
+    public DbSet<ReportFlag> ReportFlags { get; set; } = default!;
+
     public DbSet<Signal> Signals { get; set; } = default!;
 
     public DbSet<SignalReport> SignalReports { get; set; } = default!;

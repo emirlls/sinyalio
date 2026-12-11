@@ -62,6 +62,7 @@
     "Sinyalio:Moderation:003": "Bu karar için bildirim sahibine bir not yazın.",
     "Sinyalio:Moderation:004": "Bu bildirim yayında değil.",
     "Sinyalio:Moderation:005": "Bildirimin şu anki durumunda bu karar verilemez.",
+    "Sinyalio:Moderation:006": "Bu bildirimi zaten şikâyet ettiniz.",
     "Sinyalio:Signal:001": "Bir bildirim yalnızca kendi kategorisindeki bir sinyale bağlanabilir.",
     "Sinyalio:Signal:002": "Bu sinyal şu anda yayında değil.",
     "Sinyalio:Signal:003": "Gözlem zamanı ileri bir tarih olamaz.",

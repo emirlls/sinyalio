@@ -31,7 +31,7 @@ public sealed record SignalQuery(Envelope? Bounds, Guid? CategoryId, IReadOnlyCo
 public sealed record SmallSensitiveFilter(IReadOnlyCollection<Guid> SensitiveCategoryIds, int MinContributors);
 
 /// <summary>A public report's text as anyone may read it: no owner, no place, no photos.</summary>
-public sealed record PublicSignalReport(Guid ReportId, string Title, string Description, DateTime ObservedAt, Guid AreaId);
+public sealed record PublicSignalReport(Guid ReportId, Guid OwnerId, string Title, string Description, DateTime ObservedAt, Guid AreaId);
 
 public interface ISignalRepository : IRepository<Signal, Guid>
 {

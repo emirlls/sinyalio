@@ -60,6 +60,21 @@ public class ModerationCase : CreationAuditedAggregateRoot<Guid>
         ResolvedAt = now;
     }
 
+    /// <summary>
+    /// Counts one more person's flag. Below <paramref name="hideThreshold"/> the case waits behind held reports.
+    /// </summary>
+    /// <returns>True when this flag reaches the threshold, so the report must be hidden.</returns>
+    public bool AddFlag(int hideThreshold)
+    {
+        EnsureOpen();
+        Reasons |= ScreeningFlag.Flagged;
+        FlagCount++;
+        Priority = FlagCount >= hideThreshold || Reasons != ScreeningFlag.Flagged
+            ? ModerationCasePriority.Normal
+            : ModerationCasePriority.Low;
+        return FlagCount == hideThreshold;
+    }
+
     public void Cancel(DateTime now)
     {
         EnsureOpen();

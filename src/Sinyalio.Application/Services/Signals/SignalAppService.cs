@@ -8,7 +8,11 @@ using Microsoft.Extensions.Options;
 using NetTopologySuite.Geometries;
 using Sinyalio.Dtos.Signals;
 using Sinyalio.Entities.Signals;
+using Sinyalio.Managers.Moderation;
 using Sinyalio.Managers.Signals;
+using Sinyalio.Permissions.Signals;
+using Sinyalio.Repositories.Moderation;
+using Volo.Abp.Users;
 using Sinyalio.Organizations;
 using Sinyalio.Repositories.Areas;
 using Sinyalio.Repositories.Signals;
@@ -24,10 +28,14 @@ public class SignalAppService : SinyalioAppService, ISignalAppService
     private readonly IAreaRepository _areaRepository;
     private readonly SignalOptions _options;
     private readonly InstitutionUpdateReader _institutionUpdates;
+    private readonly IReportFlagRepository _flagRepository;
+    private readonly ReportFlagManager _flagManager;
 
     public SignalAppService(ISignalRepository signalRepository, IAreaRepository areaRepository, IOptions<SignalOptions> options,
-        InstitutionUpdateReader institutionUpdates)
+        InstitutionUpdateReader institutionUpdates, IReportFlagRepository flagRepository, ReportFlagManager flagManager)
     {
+        _flagRepository = flagRepository;
+        _flagManager = flagManager;
         _institutionUpdates = institutionUpdates;
         _signalRepository = signalRepository;
         _areaRepository = areaRepository;
@@ -63,14 +71,26 @@ public class SignalAppService : SinyalioAppService, ISignalAppService
         var total = await _signalRepository.CountPublicReportsAsync(id, cancellationToken);
         var reports = await _signalRepository.GetPublicReportsAsync(id, input.SkipCount, input.MaxResultCount, cancellationToken);
         var paths = await _areaRepository.GetDisplayPathsAsync(reports.Select(r => r.AreaId), cancellationToken);
+        var me = CurrentUser.Id;
+        var flagged = me is null
+            ? []
+            : await _flagRepository.GetFlaggedReportIdsAsync(me.Value, reports.Select(r => r.ReportId), cancellationToken);
         return new PagedResultDto<PublicSignalReportDto>(total, reports.Select(r => new PublicSignalReportDto
         {
             Id = r.ReportId,
             Title = r.Title,
             Description = r.Description,
             ObservedAt = r.ObservedAt,
-            AreaPath = paths.GetValueOrDefault(r.AreaId, "")
+            AreaPath = paths.GetValueOrDefault(r.AreaId, ""),
+            IsMine = r.OwnerId == me,
+            FlaggedByMe = flagged.Contains(r.ReportId)
         }).ToList());
+    }
+
+    [Authorize(SignalPermissions.Default)]
+    public virtual async Task FlagReportAsync(Guid reportId, FlagReportDto input, CancellationToken cancellationToken = default)
+    {
+        await _flagManager.FlagAsync(reportId, CurrentUser.GetId(), input.Reason, input.Note, cancellationToken);
     }
 
     private async Task<Signal> GetPublishedAsync(Guid id, CancellationToken cancellationToken)

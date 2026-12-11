@@ -62,6 +62,7 @@
     "Sinyalio:Moderation:003": "Write a note to the report's owner for this decision.",
     "Sinyalio:Moderation:004": "This report is not published.",
     "Sinyalio:Moderation:005": "This decision cannot be made on the report in its current state.",
+    "Sinyalio:Moderation:006": "You have already flagged this report.",
     "Sinyalio:Signal:001": "A report can join only a signal of its own category.",
     "Sinyalio:Signal:002": "This signal is not published at the moment.",
     "Sinyalio:Signal:003": "The observation time cannot be in the future.",

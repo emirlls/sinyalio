@@ -17,4 +17,7 @@ public interface ISignalAppService : IApplicationService
 
     /// <summary>The signal's public reports, most recently observed first.</summary>
     Task<PagedResultDto<PublicSignalReportDto>> GetReportsAsync(Guid id, PagedResultRequestDto input, CancellationToken cancellationToken = default);
+
+    /// <summary>Flags a published report for a moderator; signed-in people only, once each.</summary>
+    Task FlagReportAsync(Guid reportId, FlagReportDto input, CancellationToken cancellationToken = default);
 }

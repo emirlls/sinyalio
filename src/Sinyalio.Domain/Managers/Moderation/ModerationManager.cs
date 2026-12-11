@@ -38,6 +38,7 @@ public class ModerationManager : DomainService
     private readonly SignalMatcher _signalMatcher;
     private readonly SignalOptions _signalOptions;
     private readonly ModerationStandingManager _standingManager;
+    private readonly IRepository<ReportFlag, Guid> _flagRepository;
 
     public ModerationManager(
         IModerationCaseRepository caseRepository,
@@ -49,7 +50,8 @@ public class ModerationManager : DomainService
         ILocalEventBus localEventBus,
         SignalMatcher signalMatcher,
         IOptions<SignalOptions> signalOptions,
-        ModerationStandingManager standingManager)
+        ModerationStandingManager standingManager,
+        IRepository<ReportFlag, Guid> flagRepository)
     {
         _caseRepository = caseRepository;
         _reportRepository = reportRepository;
@@ -61,6 +63,7 @@ public class ModerationManager : DomainService
         _signalMatcher = signalMatcher;
         _signalOptions = signalOptions.Value;
         _standingManager = standingManager;
+        _flagRepository = flagRepository;
     }
 
     /// <summary>
@@ -89,21 +92,43 @@ public class ModerationManager : DomainService
             RequireReason(revision.Reason, revision.Note);
         }
 
-        var openCase = await _caseRepository.FindOpenByReportAsync(report.Id, cancellationToken)
-                       ?? await _caseRepository.InsertAsync(new ModerationCase(GuidGenerator.Create(), report.Id), autoSave: true, cancellationToken);
+        var openCase = await _caseRepository.FindOpenByReportAsync(report.Id, cancellationToken);
+        if (revision.Publish && report.ModerationStatus == ModerationStatus.Approved)
+        {
+            // A published report people flagged: keeping it closes the case and brings it back if the flags hid it.
+            await KeepPublishedAsync(report, openCase ?? throw new BusinessException(ExceptionCodes.Moderation.NotDecidable), moderatorId,
+                revision, cancellationToken);
+            return;
+        }
+
+        openCase ??= await _caseRepository.InsertAsync(new ModerationCase(GuidGenerator.Create(), report.Id), autoSave: true, cancellationToken);
         if (revision.Publish)
         {
             report.Approve();
             await CloseAsync(report, openCase, ModerationDecision.Approved, null, revision.Note, moderatorId, ReportEventType.Approved, cancellationToken);
-            var placedIn = revision.SignalId is null
-                ? await PlaceAutomaticallyAsync(report, moderatorId, cancellationToken)
-                : await PlaceInSignalAsync(report, moderatorId, revision.SignalId, cancellationToken);
+            var placedIn = await PlaceAsync(report, moderatorId, revision.SignalId, cancellationToken);
             await AnnounceAsync(report, NotificationType.ReportApproved, placedIn);
             return;
         }
 
         await RemoveAsync(report, openCase, moderatorId, revision.Reason!.Value, revision.Note, cancellationToken);
     }
+
+    private async Task KeepPublishedAsync(Report report, ModerationCase openCase, Guid moderatorId, ModerationRevision revision,
+        CancellationToken cancellationToken)
+    {
+        await CloseAsync(report, openCase, ModerationDecision.Approved, null, revision.Note, moderatorId, ReportEventType.Approved, cancellationToken);
+        if (revision.SignalId is not null || await _signalRepository.FindActiveLinkAsync(report.Id, cancellationToken) is null)
+        {
+            await PlaceAsync(report, moderatorId, revision.SignalId, cancellationToken);
+        }
+    }
+
+    /// <summary>Into the chosen signal, or the best match, or a new one.</summary>
+    private async Task<Guid> PlaceAsync(Report report, Guid moderatorId, Guid? signalId, CancellationToken cancellationToken) =>
+        signalId is null
+            ? await PlaceAutomaticallyAsync(report, moderatorId, cancellationToken)
+            : await PlaceInSignalAsync(report, moderatorId, signalId, cancellationToken);
 
     /// <summary>The person's reports are published on submission again.</summary>
     public Task LiftProbationAsync(Guid userId, Guid moderatorId, CancellationToken cancellationToken = default)
@@ -253,6 +278,8 @@ public class ModerationManager : DomainService
         var now = Clock.Now;
         openCase.Resolve(decision, reason, note, moderatorId, now);
         await _caseRepository.UpdateAsync(openCase, cancellationToken: cancellationToken);
+        // A decision answers the flags; people may flag the report again afterwards.
+        await _flagRepository.DeleteAsync(f => f.ReportId == report.Id, cancellationToken: cancellationToken);
         await _reportRepository.UpdateAsync(report, cancellationToken: cancellationToken);
         await _reportEventRepository.InsertAsync(new ReportEvent(GuidGenerator.Create(), report.Id, eventType, moderatorId, now),
             cancellationToken: cancellationToken);

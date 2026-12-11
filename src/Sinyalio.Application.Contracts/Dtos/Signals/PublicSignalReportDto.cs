@@ -13,4 +13,10 @@ public class PublicSignalReportDto : EntityDto<Guid>
     public DateTime ObservedAt { get; set; }
 
     public string AreaPath { get; set; } = default!;
+
+    /// <summary>The signed-in person wrote it; nobody else learns whose it is.</summary>
+    public bool IsMine { get; set; }
+
+    /// <summary>The signed-in person flagged it and no moderator has decided on it since.</summary>
+    public bool FlaggedByMe { get; set; }
 }

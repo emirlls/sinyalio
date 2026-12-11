@@ -347,6 +347,45 @@ namespace Sinyalio.Migrations
                     b.ToTable("moderation_standings", "sinyalio");
                 });
 
+            modelBuilder.Entity("Sinyalio.Entities.Moderation.ReportFlag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("FlaggedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("flagged_at");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("report_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_report_flags");
+
+                    b.HasIndex("ReportId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_report_flags_report_id_user_id");
+
+                    b.ToTable("report_flags", "sinyalio");
+                });
+
             modelBuilder.Entity("Sinyalio.Entities.Notifications.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3236,6 +3275,16 @@ namespace Sinyalio.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_moderation_cases_reports_report_id");
+                });
+
+            modelBuilder.Entity("Sinyalio.Entities.Moderation.ReportFlag", b =>
+                {
+                    b.HasOne("Sinyalio.Entities.Reports.Report", null)
+                        .WithMany()
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_report_flags_reports_report_id");
                 });
 
             modelBuilder.Entity("Sinyalio.Entities.Organizations.InstitutionAction", b =>

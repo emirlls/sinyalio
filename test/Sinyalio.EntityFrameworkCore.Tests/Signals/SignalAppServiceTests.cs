@@ -109,6 +109,24 @@ public class SignalAppServiceTests : SinyalioIntegrationTestBase
     }
 
     [Fact]
+    public async Task A_citizen_flags_a_report_once_and_sees_it_marked()
+    {
+        var data = await ArrangeAsync();
+        var report = await SubmittedAsync(data);
+        var approved = await ApproveAsync(report.Id);
+        var signalId = approved.SignalId!.Value;
+
+        await AsUserAsync(TestUsers.OtherCitizen, () => Signals.FlagReportAsync(report.Id, new FlagReportDto { Reason = FlagReason.Misleading }));
+
+        var seen = await AsUserAsync(TestUsers.OtherCitizen, () => Signals.GetReportsAsync(signalId, new PagedResultRequestDto()));
+        (seen.Items.ShouldHaveSingleItem().FlaggedByMe, seen.Items[0].IsMine).ShouldBe((true, false));
+        var anonymous = await Signals.GetReportsAsync(signalId, new PagedResultRequestDto());
+        (anonymous.Items.ShouldHaveSingleItem().FlaggedByMe, anonymous.Items[0].IsMine).ShouldBe((false, false));
+        await AsUserAsync(TestUsers.OtherCitizen, () => Should.ThrowAsync<AbpValidationException>(() =>
+            Signals.FlagReportAsync(report.Id, new FlagReportDto { Reason = FlagReason.Other, Note = new string('x', 501) })));
+    }
+
+    [Fact]
     public async Task Unpublishing_through_the_api_takes_the_signal_off()
     {
         var data = await ArrangeAsync();

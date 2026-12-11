@@ -30,6 +30,8 @@ public interface ISinyalioDbContext : IEfCoreDbContext
 
     DbSet<ModerationStanding> ModerationStandings { get; }
 
+    DbSet<ReportFlag> ReportFlags { get; }
+
     DbSet<Signal> Signals { get; }
 
     DbSet<SignalReport> SignalReports { get; }
