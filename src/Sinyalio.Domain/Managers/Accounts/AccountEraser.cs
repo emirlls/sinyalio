@@ -3,7 +3,9 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Localization;
+using Sinyalio.Entities.Moderation;
 using Sinyalio.Entities.Notifications;
+using Sinyalio.Entities.Profiles;
 using Sinyalio.Localization;
 using Sinyalio.Managers.Reports;
 using Sinyalio.Managers.Signals;
@@ -29,6 +31,9 @@ public class AccountEraser : DomainService
     private readonly IRepository<NotificationPreference, Guid> _preferenceRepository;
     private readonly IStringLocalizer<SinyalioResource> _localizer;
     private readonly OrganizationMembershipManager _membershipManager;
+    private readonly IRepository<UserProfile, Guid> _profileRepository;
+    private readonly IRepository<ReportFlag, Guid> _flagRepository;
+    private readonly IRepository<ModerationStanding, Guid> _standingRepository;
 
     public AccountEraser(
         IReportRepository reportRepository,
@@ -38,8 +43,14 @@ public class AccountEraser : DomainService
         IRepository<Notification, Guid> notificationRepository,
         IRepository<NotificationPreference, Guid> preferenceRepository,
         IStringLocalizer<SinyalioResource> localizer,
-        OrganizationMembershipManager membershipManager)
+        OrganizationMembershipManager membershipManager,
+        IRepository<UserProfile, Guid> profileRepository,
+        IRepository<ReportFlag, Guid> flagRepository,
+        IRepository<ModerationStanding, Guid> standingRepository)
     {
+        _profileRepository = profileRepository;
+        _flagRepository = flagRepository;
+        _standingRepository = standingRepository;
         _membershipManager = membershipManager;
         _reportRepository = reportRepository;
         _signalLinkManager = signalLinkManager;
@@ -68,5 +79,8 @@ public class AccountEraser : DomainService
         await _participationManager.ForgetAsync(userId, cancellationToken);
         await _notificationRepository.DeleteAsync(n => n.UserId == userId, autoSave: true, cancellationToken);
         await _preferenceRepository.DeleteAsync(p => p.Id == userId, autoSave: true, cancellationToken);
+        await _profileRepository.DeleteAsync(p => p.Id == userId, autoSave: true, cancellationToken);
+        await _flagRepository.DeleteAsync(f => f.UserId == userId, autoSave: true, cancellationToken);
+        await _standingRepository.DeleteAsync(s => s.Id == userId, autoSave: true, cancellationToken);
     }
 }

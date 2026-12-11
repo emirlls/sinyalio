@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Entities.Moderation;
+using Sinyalio.Entities.Profiles;
 using Sinyalio.Entities.Notifications;
 using Sinyalio.Entities.Reports;
 using Sinyalio.Entities.Signals;
@@ -31,6 +32,8 @@ public interface ISinyalioDbContext : IEfCoreDbContext
     DbSet<ModerationStanding> ModerationStandings { get; }
 
     DbSet<ReportFlag> ReportFlags { get; }
+
+    DbSet<UserProfile> UserProfiles { get; }
 
     DbSet<Signal> Signals { get; }
 

@@ -124,6 +124,7 @@
     "Permission:Sinyalio.InstitutionActions": "Institution actions",
     "Permission:Sinyalio.InstitutionActions.Default": "See actions",
     "Permission:Sinyalio.InstitutionActions.Manage": "Record actions",
-    "Sinyalio:Account:004": "You are the last owner of an organization. Hand ownership to another member before deleting your account."
+    "Sinyalio:Account:004": "You are the last owner of an organization. Hand ownership to another member before deleting your account.",
+    "Sinyalio:Profile:001": "Choose a city, not a district or a neighbourhood."
   }
 }

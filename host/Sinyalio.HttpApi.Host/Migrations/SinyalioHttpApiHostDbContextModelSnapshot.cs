@@ -765,6 +765,37 @@ namespace Sinyalio.Migrations
                     b.ToTable("organization_memberships", "sinyalio");
                 });
 
+            modelBuilder.Entity("Sinyalio.Entities.Profiles.UserProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("city_id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("extra_properties");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_profiles");
+
+                    b.HasIndex("CityId")
+                        .HasDatabaseName("ix_user_profiles_city_id");
+
+                    b.ToTable("user_profiles", "sinyalio");
+                });
+
             modelBuilder.Entity("Sinyalio.Entities.Reports.Report", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3305,6 +3336,15 @@ namespace Sinyalio.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_organization_area_scopes_areas_area_id");
+                });
+
+            modelBuilder.Entity("Sinyalio.Entities.Profiles.UserProfile", b =>
+                {
+                    b.HasOne("Sinyalio.Entities.Areas.Area", null)
+                        .WithMany()
+                        .HasForeignKey("CityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_profiles_areas_city_id");
                 });
 
             modelBuilder.Entity("Sinyalio.Entities.Reports.Report", b =>

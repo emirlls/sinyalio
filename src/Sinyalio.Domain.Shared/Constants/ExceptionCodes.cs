@@ -63,6 +63,12 @@ public static class ExceptionCodes
         public const string AlreadyFlagged = $"{CodePrefix}006";
     }
 
+    public static class Profile
+    {
+        private const string CodePrefix = $"{Prefix}Profile:";
+        public const string NotACity = $"{CodePrefix}001";
+    }
+
     public static class Signal
     {
         private const string CodePrefix = $"{Prefix}Signal:";

@@ -6,7 +6,10 @@ using Shouldly;
 using Sinyalio.Constants;
 using Sinyalio.Dtos.Me;
 using Sinyalio.Dtos.Signals;
+using Sinyalio.Entities.Moderation;
 using Sinyalio.Entities.Notifications;
+using Sinyalio.Entities.Profiles;
+using Sinyalio.Managers.Moderation;
 using Sinyalio.Entities.Signals;
 using Sinyalio.Enums;
 using Sinyalio.Security;
@@ -111,6 +114,27 @@ public class AccountDeletionTests : SignalIntegrationTestBase
             (await GetRequiredService<IRepository<Notification, Guid>>().CountAsync(n => n.UserId == me.Id)).ShouldBe(0);
         });
         (await Signals.GetConfirmationFactsAsync(signalId)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Deleting_an_account_removes_the_profile_flags_and_moderation_standing()
+    {
+        var data = await ArrangeAsync();
+        var other = await SubmittedAsync(data);
+        await ApproveAsync(other);
+        var me = await RegisteredAsync();
+        await AsUserAsync(me, () => GetRequiredService<IMyProfileAppService>().UpdateAsync(new UpdateMyProfileDto { CityId = data.City.City.Id }));
+        await WithUnitOfWorkAsync(() => GetRequiredService<ReportFlagManager>().FlagAsync(other.Id, me.Id, FlagReason.Abusive, null));
+        await WithUnitOfWorkAsync(() => GetRequiredService<IRepository<ModerationStanding, Guid>>().InsertAsync(new ModerationStanding(me.Id)));
+
+        await DeleteAsync(me);
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            (await GetRequiredService<IRepository<UserProfile, Guid>>().FindAsync(me.Id)).ShouldBeNull();
+            (await GetRequiredService<IRepository<ReportFlag, Guid>>().CountAsync(f => f.UserId == me.Id)).ShouldBe(0);
+            (await GetRequiredService<IRepository<ModerationStanding, Guid>>().FindAsync(me.Id)).ShouldBeNull();
+        });
     }
 
     [Fact]

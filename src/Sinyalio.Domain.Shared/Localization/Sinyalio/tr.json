@@ -124,6 +124,7 @@
     "Permission:Sinyalio.InstitutionActions": "Müdahale kayıtları",
     "Permission:Sinyalio.InstitutionActions.Default": "Kayıtları görme",
     "Permission:Sinyalio.InstitutionActions.Manage": "Kayıt girme",
-    "Sinyalio:Account:004": "Bir kurumun son sahibisiniz. Hesabınızı silmeden önce sahipliği başka bir üyeye devredin."
+    "Sinyalio:Account:004": "Bir kurumun son sahibisiniz. Hesabınızı silmeden önce sahipliği başka bir üyeye devredin.",
+    "Sinyalio:Profile:001": "İlçe veya mahalle değil, bir il seçin."
   }
 }
