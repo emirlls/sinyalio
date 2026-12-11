@@ -37,6 +37,7 @@ public class ModerationManager : DomainService
     private readonly ILocalEventBus _localEventBus;
     private readonly SignalMatcher _signalMatcher;
     private readonly SignalOptions _signalOptions;
+    private readonly ModerationStandingManager _standingManager;
 
     public ModerationManager(
         IModerationCaseRepository caseRepository,
@@ -47,7 +48,8 @@ public class ModerationManager : DomainService
         ISignalRepository signalRepository,
         ILocalEventBus localEventBus,
         SignalMatcher signalMatcher,
-        IOptions<SignalOptions> signalOptions)
+        IOptions<SignalOptions> signalOptions,
+        ModerationStandingManager standingManager)
     {
         _caseRepository = caseRepository;
         _reportRepository = reportRepository;
@@ -58,6 +60,7 @@ public class ModerationManager : DomainService
         _localEventBus = localEventBus;
         _signalMatcher = signalMatcher;
         _signalOptions = signalOptions.Value;
+        _standingManager = standingManager;
     }
 
     /// <summary>
@@ -70,8 +73,47 @@ public class ModerationManager : DomainService
                        ?? throw new BusinessException(ExceptionCodes.Moderation.NotPending);
         report.Approve();
         await CloseAsync(report, openCase, ModerationDecision.AutoPublished, null, null, null, ReportEventType.Approved, cancellationToken);
-        var placedIn = await PlaceAutomaticallyAsync(report, cancellationToken);
+        var placedIn = await PlaceAutomaticallyAsync(report, null, cancellationToken);
         await AnnounceAsync(report, NotificationType.ReportApproved, placedIn);
+    }
+
+    /// <summary>
+    /// Makes a new decision on a report whatever was decided before: a rejected report can be published, a published
+    /// one taken down. A case is opened when none is, so the change is in the report's history like any decision.
+    /// </summary>
+    public async Task ReviseAsync(Report report, Guid moderatorId, ModerationRevision revision, CancellationToken cancellationToken = default)
+    {
+        EnsureNotOwn(report, moderatorId);
+        if (!revision.Publish)
+        {
+            RequireReason(revision.Reason, revision.Note);
+        }
+
+        var openCase = await _caseRepository.FindOpenByReportAsync(report.Id, cancellationToken)
+                       ?? await _caseRepository.InsertAsync(new ModerationCase(GuidGenerator.Create(), report.Id), autoSave: true, cancellationToken);
+        if (revision.Publish)
+        {
+            report.Approve();
+            await CloseAsync(report, openCase, ModerationDecision.Approved, null, revision.Note, moderatorId, ReportEventType.Approved, cancellationToken);
+            var placedIn = revision.SignalId is null
+                ? await PlaceAutomaticallyAsync(report, moderatorId, cancellationToken)
+                : await PlaceInSignalAsync(report, moderatorId, revision.SignalId, cancellationToken);
+            await AnnounceAsync(report, NotificationType.ReportApproved, placedIn);
+            return;
+        }
+
+        await RemoveAsync(report, openCase, moderatorId, revision.Reason!.Value, revision.Note, cancellationToken);
+    }
+
+    /// <summary>The person's reports are published on submission again.</summary>
+    public Task LiftProbationAsync(Guid userId, Guid moderatorId, CancellationToken cancellationToken = default)
+    {
+        if (userId == moderatorId)
+        {
+            throw new BusinessException(ExceptionCodes.Moderation.OwnReport);
+        }
+
+        return _standingManager.LiftProbationAsync(userId, cancellationToken);
     }
 
     /// <param name="categoryId">A corrected category; null keeps the owner's.</param>
@@ -103,33 +145,26 @@ public class ModerationManager : DomainService
     public async Task UnpublishAsync(Report report, Guid moderatorId, ModerationReason reason, string? note,
         CancellationToken cancellationToken = default)
     {
-        if (reason == ModerationReason.Other)
-        {
-            RequireNote(note);
-        }
-
+        RequireReason(reason, note);
         EnsureNotOwn(report, moderatorId);
-        report.Unpublish(reason, note);
-        await _reportRepository.UpdateAsync(report, cancellationToken: cancellationToken);
-        await _signalLinkManager.UnlinkAsync(report.Id, moderatorId, cancellationToken);
-        await _reportEventRepository.InsertAsync(
-            new ReportEvent(GuidGenerator.Create(), report.Id, ReportEventType.Unpublished, moderatorId, Clock.Now),
-            cancellationToken: cancellationToken);
-        await AnnounceAsync(report, NotificationType.ReportUnpublished, null);
+        EnsurePublished(report);
+        var openCase = await _caseRepository.FindOpenByReportAsync(report.Id, cancellationToken)
+                       ?? await _caseRepository.InsertAsync(new ModerationCase(GuidGenerator.Create(), report.Id), autoSave: true, cancellationToken);
+        await RemoveAsync(report, openCase, moderatorId, reason, note, cancellationToken);
     }
 
     /// <returns>The signal the report is in now.</returns>
-    private async Task<Guid> PlaceAutomaticallyAsync(Report report, CancellationToken cancellationToken)
+    private async Task<Guid> PlaceAutomaticallyAsync(Report report, Guid? actorId, CancellationToken cancellationToken)
     {
         var best = (await _signalMatcher.FindAsync(
             new MatchQuery(report.CategoryId, report.SubCategoryId, report.Location, report.Title), 1, cancellationToken)).FirstOrDefault();
         if (best is not null && best.Score >= _signalOptions.SuggestedMatchScore)
         {
-            await _signalLinkManager.LinkAsync(report, best.Signal, SignalLinkType.Automatic, best.Score, null, cancellationToken);
+            await _signalLinkManager.LinkAsync(report, best.Signal, SignalLinkType.Automatic, best.Score, actorId, cancellationToken);
             return best.Signal.Id;
         }
 
-        return (await _signalLinkManager.CreateForAsync(report, null, SignalLinkType.Automatic, cancellationToken)).Id;
+        return (await _signalLinkManager.CreateForAsync(report, actorId, SignalLinkType.Automatic, cancellationToken)).Id;
     }
 
     /// <returns>The signal the report is in now.</returns>
@@ -168,15 +203,29 @@ public class ModerationManager : DomainService
     public async Task RejectAsync(Report report, Guid moderatorId, ModerationReason reason, string? note,
         CancellationToken cancellationToken = default)
     {
-        if (reason == ModerationReason.Other)
+        RequireReason(reason, note);
+        var openCase = await GetOpenCaseAsync(report, moderatorId, cancellationToken);
+        await RemoveAsync(report, openCase, moderatorId, reason, note, cancellationToken);
+    }
+
+    /// <summary>
+    /// Rejects the report, taking it off its signal when it was published; the removal counts toward the owner's
+    /// probation.
+    /// </summary>
+    private async Task RemoveAsync(Report report, ModerationCase openCase, Guid moderatorId, ModerationReason reason, string? note,
+        CancellationToken cancellationToken)
+    {
+        var wasPublished = report.ModerationStatus == ModerationStatus.Approved;
+        report.Reject(reason, note);
+        await CloseAsync(report, openCase, ModerationDecision.Rejected, reason, note, moderatorId,
+            wasPublished ? ReportEventType.Unpublished : ReportEventType.Rejected, cancellationToken);
+        if (wasPublished)
         {
-            RequireNote(note);
+            await _signalLinkManager.UnlinkAsync(report.Id, moderatorId, cancellationToken);
         }
 
-        var openCase = await GetOpenCaseAsync(report, moderatorId, cancellationToken);
-        report.Reject(reason, note);
-        await CloseAsync(report, openCase, ModerationDecision.Rejected, reason, note, moderatorId, ReportEventType.Rejected, cancellationToken);
-        await AnnounceAsync(report, NotificationType.ReportRejected, null);
+        await _standingManager.RecordRemovalAsync(report.OwnerId, reason, cancellationToken);
+        await AnnounceAsync(report, wasPublished ? NotificationType.ReportUnpublished : NotificationType.ReportRejected, null);
     }
 
     /// <summary>The owner gets the report back as a draft; the note says what to change.</summary>
@@ -207,6 +256,20 @@ public class ModerationManager : DomainService
         await _reportRepository.UpdateAsync(report, cancellationToken: cancellationToken);
         await _reportEventRepository.InsertAsync(new ReportEvent(GuidGenerator.Create(), report.Id, eventType, moderatorId, now),
             cancellationToken: cancellationToken);
+    }
+
+    /// <summary>A removal needs a reason; "other" also needs a note saying what.</summary>
+    private static void RequireReason(ModerationReason? reason, string? note)
+    {
+        if (reason is null)
+        {
+            throw new BusinessException(ExceptionCodes.Moderation.NoteRequired);
+        }
+
+        if (reason == ModerationReason.Other)
+        {
+            RequireNote(note);
+        }
     }
 
     private static void RequireNote(string? note)

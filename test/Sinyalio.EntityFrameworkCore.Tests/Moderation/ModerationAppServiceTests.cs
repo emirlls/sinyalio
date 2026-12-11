@@ -108,6 +108,30 @@ public class ModerationAppServiceTests : SinyalioIntegrationTestBase
     }
 
     [Fact]
+    public async Task A_moderator_publishes_a_rejected_report_after_all()
+    {
+        var (_, _, report) = await SubmittedAsync();
+        await AsUserAsync(TestUsers.Moderator, () =>
+            Moderation.RejectAsync(report.Id, new ModerationDecisionDto { Reason = ModerationReason.Spam }));
+
+        var revised = await AsUserAsync(TestUsers.Moderator, () => Moderation.ReviseAsync(report.Id, new ReviseReportDto { Publish = true }));
+
+        (revised.ModerationStatus, revised.Decision, revised.OwnerOnProbation)
+            .ShouldBe((ModerationStatus.Approved, (ModerationDecision?)ModerationDecision.Approved, false));
+        revised.SignalId.ShouldNotBeNull();
+        revised.Cases.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Taking_a_report_down_needs_a_reason()
+    {
+        var (_, _, report) = await SubmittedAsync();
+
+        await AsUserAsync(TestUsers.Moderator, () => Should.ThrowAsync<AbpValidationException>(() =>
+            Moderation.ReviseAsync(report.Id, new ReviseReportDto { Publish = false })));
+    }
+
+    [Fact]
     public async Task A_draft_nobody_submitted_is_not_for_moderators()
     {
         var (_, _, draft) = await SubmittedAsync(submit: false);

@@ -5,7 +5,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Sinyalio.Dtos.Moderation;
+using Sinyalio.Entities.Moderation;
 using Sinyalio.Entities.Reports;
+using Sinyalio.Enums;
 using Sinyalio.Managers.Moderation;
 using Sinyalio.Managers.Reports;
 using Sinyalio.Permissions.Moderation;
@@ -21,6 +23,7 @@ using Sinyalio.Services.Reports;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Content;
 using Volo.Abp.Domain.Entities;
+using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
 using Volo.Abp.Users;
 
@@ -40,6 +43,7 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
     private readonly ISignalRepository _signalRepository;
     private readonly SignalMatcher _signalMatcher;
     private readonly SignalOptions _signalOptions;
+    private readonly IRepository<ModerationStanding, Guid> _standingRepository;
 
     public ModerationAppService(
         IModerationCaseRepository caseRepository,
@@ -50,7 +54,8 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         ReportAttachmentManager attachmentManager,
         ISignalRepository signalRepository,
         SignalMatcher signalMatcher,
-        IOptions<SignalOptions> signalOptions)
+        IOptions<SignalOptions> signalOptions,
+        IRepository<ModerationStanding, Guid> standingRepository)
     {
         _caseRepository = caseRepository;
         _reportRepository = reportRepository;
@@ -61,6 +66,7 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         _signalRepository = signalRepository;
         _signalMatcher = signalMatcher;
         _signalOptions = signalOptions.Value;
+        _standingRepository = standingRepository;
     }
 
     public virtual async Task<PagedResultDto<ModerationQueueItemDto>> GetQueueAsync(ModerationQueueInput input, CancellationToken cancellationToken = default)
@@ -147,6 +153,21 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
     }
 
     [Authorize(ModerationPermissions.Manage)]
+    public virtual async Task<ModerationReportDto> ReviseAsync(Guid id, ReviseReportDto input, CancellationToken cancellationToken = default)
+    {
+        var report = await GetSubmittedAsync(id, cancellationToken);
+        await _moderationManager.ReviseAsync(report, CurrentUser.GetId(),
+            new ModerationRevision(input.Publish, input.Reason, input.Note, input.SignalId), cancellationToken);
+        return await SaveAndMapAsync(report, cancellationToken);
+    }
+
+    [Authorize(ModerationPermissions.Manage)]
+    public virtual Task LiftProbationAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return _moderationManager.LiftProbationAsync(userId, CurrentUser.GetId(), cancellationToken);
+    }
+
+    [Authorize(ModerationPermissions.Manage)]
     public virtual async Task<ModerationReportDto> RequestEditAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default)
     {
         var report = await GetSubmittedAsync(id, cancellationToken);
@@ -180,6 +201,9 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         dto.OwnerId = report.OwnerId;
         dto.OwnerUserName = userNames.GetValueOrDefault(report.OwnerId);
         dto.SignalId = (await _signalRepository.FindActiveLinkAsync(report.Id, cancellationToken))?.SignalId;
+        dto.OwnerOnProbation = (await _standingRepository.FindAsync(report.OwnerId, cancellationToken: cancellationToken))?.OnProbation == true;
+        dto.Reasons = cases.FirstOrDefault()?.Reasons ?? ScreeningFlag.None;
+        dto.Decision = cases.FirstOrDefault(c => c.Decision is not null)?.Decision;
         dto.Cases = cases.Select(c => new ModerationCaseDto
         {
             Id = c.Id,

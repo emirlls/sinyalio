@@ -61,6 +61,16 @@ public class ModerationController : SinyalioController, IModerationAppService
     public Task<ModerationReportDto> UnpublishAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default)
         => _moderationAppService.UnpublishAsync(id, input, cancellationToken);
 
+    [HttpPost("reports/{id:guid}/revise")]
+    [Authorize(ModerationPermissions.Manage)]
+    public Task<ModerationReportDto> ReviseAsync(Guid id, ReviseReportDto input, CancellationToken cancellationToken = default)
+        => _moderationAppService.ReviseAsync(id, input, cancellationToken);
+
+    [HttpPost("people/{userId:guid}/lift-probation")]
+    [Authorize(ModerationPermissions.Manage)]
+    public Task LiftProbationAsync(Guid userId, CancellationToken cancellationToken = default)
+        => _moderationAppService.LiftProbationAsync(userId, cancellationToken);
+
     [HttpPost("reports/{id:guid}/request-edit")]
     [Authorize(ModerationPermissions.Manage)]
     public Task<ModerationReportDto> RequestEditAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default)

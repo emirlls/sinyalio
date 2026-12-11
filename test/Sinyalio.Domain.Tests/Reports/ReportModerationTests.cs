@@ -91,35 +91,46 @@ public class ReportModerationTests
     }
 
     [Fact]
-    public void Only_a_report_waiting_for_moderation_gets_a_decision()
+    public void A_draft_or_a_withdrawn_report_gets_no_decision()
     {
         var draft = ReportTestData.Draft();
         var withdrawn = Submitted();
         withdrawn.Withdraw(Now);
-        var approved = Submitted();
-        approved.Approve();
 
-        foreach (var report in new[] { draft, withdrawn, approved })
+        foreach (var report in new[] { draft, withdrawn })
         {
-            Should.Throw<BusinessException>(report.Approve).Code.ShouldBe(ExceptionCodes.Moderation.NotPending);
-            Should.Throw<BusinessException>(() => report.Reject(ModerationReason.Spam, null)).Code.ShouldBe(ExceptionCodes.Moderation.NotPending);
+            Should.Throw<BusinessException>(report.Approve).Code.ShouldBe(ExceptionCodes.Moderation.NotDecidable);
+            Should.Throw<BusinessException>(() => report.Reject(ModerationReason.Spam, null)).Code.ShouldBe(ExceptionCodes.Moderation.NotDecidable);
             Should.Throw<BusinessException>(() => report.RequestChanges(ModerationReason.Other, "x"))
                 .Code.ShouldBe(ExceptionCodes.Moderation.NotPending);
         }
     }
 
     [Fact]
-    public void Only_a_published_report_can_be_unpublished()
+    public void A_published_report_can_be_taken_down_and_published_again()
     {
-        var pending = Submitted();
-        Should.Throw<BusinessException>(() => pending.Unpublish(ModerationReason.PersonalData, null))
-            .Code.ShouldBe(ExceptionCodes.Moderation.NotPublished);
+        var report = Submitted();
+        report.Approve();
+        Should.Throw<BusinessException>(report.Approve).Code.ShouldBe(ExceptionCodes.Moderation.NotDecidable);
 
-        var published = Submitted();
-        published.Approve();
-        published.Unpublish(ModerationReason.PersonalData, "  Plaka görünüyor. ");
+        report.Reject(ModerationReason.PersonalData, "  Plaka görünüyor. ");
+        (report.ModerationStatus, report.ModerationReason, report.ModerationNote)
+            .ShouldBe((ModerationStatus.Rejected, (ModerationReason?)ModerationReason.PersonalData, "Plaka görünüyor."));
+        Should.Throw<BusinessException>(() => report.Reject(ModerationReason.Spam, null)).Code.ShouldBe(ExceptionCodes.Moderation.NotDecidable);
 
-        (published.ModerationStatus, published.ModerationReason, published.ModerationNote)
-            .ShouldBe((ModerationStatus.Rejected, ModerationReason.PersonalData, "Plaka görünüyor."));
+        report.Approve();
+        (report.ModerationStatus, report.ModerationReason, report.ModerationNote)
+            .ShouldBe((ModerationStatus.Approved, (ModerationReason?)null, (string?)null));
+    }
+
+    [Fact]
+    public void A_report_handed_back_for_changes_can_still_be_published_as_it_is()
+    {
+        var report = Submitted();
+        report.RequestChanges(ModerationReason.InsufficientDetail, "Hangi sokak?");
+
+        report.Approve();
+
+        (report.Status, report.ModerationStatus).ShouldBe((ReportStatus.Submitted, ModerationStatus.Approved));
     }
 }

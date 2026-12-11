@@ -59,6 +59,7 @@ public static class ExceptionCodes
         public const string OwnReport = $"{CodePrefix}002";
         public const string NoteRequired = $"{CodePrefix}003";
         public const string NotPublished = $"{CodePrefix}004";
+        public const string NotDecidable = $"{CodePrefix}005";
     }
 
     public static class Signal

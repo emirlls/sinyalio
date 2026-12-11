@@ -32,6 +32,12 @@ public interface IModerationAppService : IApplicationService
     /// <summary>Takes a published report off its signal, with a reason its owner sees.</summary>
     Task<ModerationReportDto> UnpublishAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default);
 
+    /// <summary>Makes a new decision on the report, whatever was decided before.</summary>
+    Task<ModerationReportDto> ReviseAsync(Guid id, ReviseReportDto input, CancellationToken cancellationToken = default);
+
+    /// <summary>The person's reports are published on submission again.</summary>
+    Task LiftProbationAsync(Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Hands the report back to its owner as a draft, with a note on what to change.</summary>
     Task<ModerationReportDto> RequestEditAsync(Guid id, ModerationDecisionDto input, CancellationToken cancellationToken = default);
 }

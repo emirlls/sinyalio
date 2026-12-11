@@ -22,3 +22,14 @@ public class ApproveReportDtoValidator : AbstractValidator<ApproveReportDto>
             .WithMessage("A subcategory needs its category.");
     }
 }
+
+public class ReviseReportDtoValidator : AbstractValidator<ReviseReportDto>
+{
+    public ReviseReportDtoValidator()
+    {
+        RuleFor(x => x.Reason).NotNull().When(x => !x.Publish);
+        RuleFor(x => x.Reason).IsInEnum();
+        RuleFor(x => x.Note).MaximumLength(ModerationConstants.NoteMaxLength);
+        RuleFor(x => x.SignalId).Null().When(x => !x.Publish);
+    }
+}

@@ -121,28 +121,33 @@ public class Report : FullAuditedAggregateRoot<Guid>
         return removed;
     }
 
+    /// <summary>
+    /// Publishes the report: a waiting one, a rejected one (a decision changed), or one handed back for changes.
+    /// </summary>
     public void Approve()
     {
-        EnsurePending();
-        ModerationStatus = ModerationStatus.Approved;
-    }
-
-    public void Reject(ModerationReason reason, string? note)
-    {
-        EnsurePending();
-        ModerationStatus = ModerationStatus.Rejected;
-        ModerationReason = reason;
-        ModerationNote = ModerationNotes.Normalize(note);
-    }
-
-    /// <summary>Takes a published report off the public signals again (e.g. personal data noticed later).</summary>
-    public void Unpublish(ModerationReason reason, string? note)
-    {
-        if (ModerationStatus != ModerationStatus.Approved)
+        EnsureDecidable();
+        if (ModerationStatus == ModerationStatus.Approved)
         {
-            throw new BusinessException(ExceptionCodes.Moderation.NotPublished);
+            throw new BusinessException(ExceptionCodes.Moderation.NotDecidable);
         }
 
+        Status = ReportStatus.Submitted;
+        ModerationStatus = ModerationStatus.Approved;
+        ModerationReason = null;
+        ModerationNote = null;
+    }
+
+    /// <summary>Rejects the report, or takes a published one off the public signals again (e.g. personal data noticed later).</summary>
+    public void Reject(ModerationReason reason, string? note)
+    {
+        EnsureDecidable();
+        if (ModerationStatus == ModerationStatus.Rejected)
+        {
+            throw new BusinessException(ExceptionCodes.Moderation.NotDecidable);
+        }
+
+        Status = ReportStatus.Submitted;
         ModerationStatus = ModerationStatus.Rejected;
         ModerationReason = reason;
         ModerationNote = ModerationNotes.Normalize(note);
@@ -161,7 +166,7 @@ public class Report : FullAuditedAggregateRoot<Guid>
     /// <summary>A moderator corrects the category; the public place follows the new category's sensitivity.</summary>
     public void Reclassify(Guid categoryId, Guid? subCategoryId, Point publicLocation)
     {
-        EnsurePending();
+        EnsureDecidable();
         CategoryId = categoryId;
         SubCategoryId = subCategoryId;
         PublicLocation = Check.NotNull(publicLocation, nameof(publicLocation));
@@ -208,6 +213,18 @@ public class Report : FullAuditedAggregateRoot<Guid>
         Location = Check.NotNull(placement.Location, nameof(placement.Location));
         PublicLocation = Check.NotNull(placement.PublicLocation, nameof(placement.PublicLocation));
         AreaId = placement.AreaId;
+    }
+
+    /// <summary>A decision can be made or changed on any report that reached moderation and was not withdrawn.</summary>
+    private void EnsureDecidable()
+    {
+        var decidable = Status == ReportStatus.Submitted && ModerationStatus is ModerationStatus.Pending or ModerationStatus.Approved
+                            or ModerationStatus.Rejected
+                        || Status == ReportStatus.Draft && ModerationStatus == ModerationStatus.ChangesRequested;
+        if (!decidable)
+        {
+            throw new BusinessException(ExceptionCodes.Moderation.NotDecidable);
+        }
     }
 
     private void EnsurePending()
