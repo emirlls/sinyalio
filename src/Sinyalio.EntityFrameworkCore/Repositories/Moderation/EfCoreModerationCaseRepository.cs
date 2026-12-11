@@ -36,44 +36,54 @@ public class EfCoreModerationCaseRepository
             .ToListAsync(GetCancellationToken(cancellationToken));
     }
 
-    public async Task<List<Report>> GetQueueAsync(
-        Guid? cityId,
-        Guid? categoryId,
-        int skipCount,
-        int maxResultCount,
+    public async Task<List<ModerationQueueEntry>> GetQueueAsync(ModerationQueueQuery query, int skipCount, int maxResultCount,
         CancellationToken cancellationToken = default)
     {
         var dbContext = await GetDbContextAsync();
-        return await Queue(dbContext, dbContext.Reports.IncludeDetails(), cityId, categoryId)
-            .OrderBy(r => r.SubmittedAt)
-            .Skip(skipCount)
-            .Take(maxResultCount)
+        var cases = Queue(dbContext, query);
+        var ordered = query.View == ModerationQueueView.NeedsReview
+            ? cases.OrderBy(c => c.Priority == ModerationCasePriority.Normal ? 0 : 1).ThenBy(c => c.CreationTime)
+            : cases.OrderByDescending(c => c.ResolvedAt);
+        var page = await ordered.ThenBy(c => c.Id).Skip(skipCount).Take(maxResultCount)
             .ToListAsync(GetCancellationToken(cancellationToken));
+
+        var reportIds = page.Select(c => c.ReportId).ToList();
+        var reports = await dbContext.Reports.IncludeDetails().Where(r => reportIds.Contains(r.Id))
+            .ToDictionaryAsync(r => r.Id, GetCancellationToken(cancellationToken));
+        return page.Select(c => new ModerationQueueEntry(reports[c.ReportId], c)).ToList();
     }
 
-    public async Task<long> CountQueueAsync(Guid? cityId, Guid? categoryId, CancellationToken cancellationToken = default)
+    public async Task<long> CountQueueAsync(ModerationQueueQuery query, CancellationToken cancellationToken = default)
     {
-        var dbContext = await GetDbContextAsync();
-        return await Queue(dbContext, dbContext.Reports, cityId, categoryId).LongCountAsync(GetCancellationToken(cancellationToken));
+        return await Queue(await GetDbContextAsync(), query).LongCountAsync(GetCancellationToken(cancellationToken));
     }
 
-    private static IQueryable<Report> Queue(ISinyalioDbContext dbContext, IQueryable<Report> reports, Guid? cityId, Guid? categoryId)
+    private static IQueryable<ModerationCase> Queue(ISinyalioDbContext dbContext, ModerationQueueQuery query)
     {
-        var openCases = dbContext.ModerationCases.Where(c => c.Status == ModerationCaseStatus.Open);
-        var query = reports.Where(r => openCases.Any(c => c.ReportId == r.Id));
-        if (categoryId is not null)
+        var cases = query.View switch
         {
-            query = query.Where(r => r.CategoryId == categoryId);
+            ModerationQueueView.NeedsReview => dbContext.ModerationCases.Where(c => c.Status == ModerationCaseStatus.Open),
+            ModerationQueueView.RecentlyPublished => dbContext.ModerationCases.Where(c => c.Status == ModerationCaseStatus.Resolved
+                && c.Decision == ModerationDecision.AutoPublished && c.ResolvedAt >= query.PublishedSince),
+            _ => dbContext.ModerationCases.Where(c => c.Status == ModerationCaseStatus.Resolved
+                && c.Decision != ModerationDecision.AutoPublished)
+        };
+
+        var reports = dbContext.Reports.AsQueryable();
+        if (query.CategoryId is not null)
+        {
+            reports = reports.Where(r => r.CategoryId == query.CategoryId);
         }
 
-        if (cityId is not null)
+        if (query.CityId is not null)
         {
             // Areas are three levels deep: city → district → neighbourhood.
             var areas = dbContext.Areas;
-            query = query.Where(r => areas.Any(a => a.Id == r.AreaId &&
+            var cityId = query.CityId;
+            reports = reports.Where(r => areas.Any(a => a.Id == r.AreaId &&
                 (a.Id == cityId || a.ParentId == cityId || areas.Any(p => p.Id == a.ParentId && p.ParentId == cityId))));
         }
 
-        return query;
+        return cases.Where(c => reports.Any(r => r.Id == c.ReportId));
     }
 }

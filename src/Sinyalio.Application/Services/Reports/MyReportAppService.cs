@@ -16,6 +16,7 @@ using Sinyalio.Repositories.Areas;
 using Sinyalio.Repositories.Reports;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.Uow;
 using Volo.Abp.Content;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Users;
@@ -93,9 +94,15 @@ public class MyReportAppService : SinyalioAppService, IMyReportAppService
     [Authorize(ReportPermissions.Manage)]
     public virtual async Task<MyReportDto> SubmitAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var report = await GetOwnedAsync(id, cancellationToken);
-        await _reportManager.SubmitAsync(report, cancellationToken);
-        return await ToDtoAsync(report, cancellationToken);
+        // Screening runs when the submission's unit of work completes, and may publish the report at once; the
+        // submission completes on its own so the owner is answered with the outcome, not with "waiting".
+        using (var submission = UnitOfWorkManager.Begin(new AbpUnitOfWorkOptions { IsTransactional = true }, requiresNew: true))
+        {
+            await _reportManager.SubmitAsync(await GetOwnedAsync(id, cancellationToken), cancellationToken);
+            await submission.CompleteAsync(cancellationToken);
+        }
+
+        return await ToDtoAsync(await GetOwnedAsync(id, cancellationToken), cancellationToken);
     }
 
     [Authorize(ReportPermissions.Manage)]

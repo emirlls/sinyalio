@@ -4,7 +4,10 @@ using System.Threading.Tasks;
 using Shouldly;
 using Sinyalio.Entities.Moderation;
 using Sinyalio.Entities.Notifications;
+using Sinyalio.Dtos.Reports;
 using Sinyalio.Enums;
+using Sinyalio.Security;
+using Sinyalio.Services.Reports;
 using Sinyalio.Repositories.Moderation;
 using Sinyalio.Signals;
 using Volo.Abp.Domain.Repositories;
@@ -42,6 +45,31 @@ public class PublishFirstTests : SignalIntegrationTestBase
         var notifications = await WithUnitOfWorkAsync(() =>
             GetRequiredService<IRepository<Notification, Guid>>().GetListAsync(n => n.UserId == owner));
         notifications.ShouldHaveSingleItem().Type.ShouldBe(NotificationType.ReportApproved);
+    }
+
+    [Fact]
+    public async Task Submitting_through_the_api_returns_the_report_as_screening_left_it()
+    {
+        var data = await ArrangeAsync();
+        var citizen = new TestUser(Guid.NewGuid(), $"citizen{Guid.NewGuid():N}", "Ayşe", "Yılmaz");
+        var myReports = GetRequiredService<IMyReportAppService>();
+
+        var submitted = await AsUserAsync(citizen, async () =>
+        {
+            var draft = await myReports.CreateAsync(new ReportSaveDto
+            {
+                Title = "Sokak lambası yanmıyor",
+                Description = "Üç gündür akşamları sokak karanlık.",
+                CategoryId = data.Lighting.Id,
+                ObservedAt = DateTime.UtcNow.AddHours(-1),
+                Visibility = ReportVisibility.Public,
+                Latitude = data.City.Latitude,
+                Longitude = data.City.Longitude
+            });
+            return await myReports.SubmitAsync(draft.Id);
+        });
+
+        submitted.ModerationStatus.ShouldBe(ModerationStatus.Approved);
     }
 
     [Fact]

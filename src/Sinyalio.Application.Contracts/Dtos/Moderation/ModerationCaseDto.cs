@@ -20,4 +20,9 @@ public class ModerationCaseDto : EntityDto<Guid>
     public DateTime? ResolvedAt { get; set; }
 
     public string? ResolvedByUserName { get; set; }
+
+    /// <summary>Why this submission reached a moderator.</summary>
+    public ScreeningFlag Reasons { get; set; }
+
+    public int FlagCount { get; set; }
 }

@@ -1,6 +1,8 @@
 using System;
 using Volo.Abp.Application.Dtos;
 
+using Sinyalio.Enums;
+
 namespace Sinyalio.Dtos.Moderation;
 
 public class ModerationQueueInput : PagedResultRequestDto
@@ -9,4 +11,6 @@ public class ModerationQueueInput : PagedResultRequestDto
     public Guid? CityId { get; set; }
 
     public Guid? CategoryId { get; set; }
+
+    public ModerationQueueView View { get; set; }
 }

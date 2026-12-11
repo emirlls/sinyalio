@@ -44,6 +44,7 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
     private readonly SignalMatcher _signalMatcher;
     private readonly SignalOptions _signalOptions;
     private readonly IRepository<ModerationStanding, Guid> _standingRepository;
+    private readonly ModerationOptions _moderationOptions;
 
     public ModerationAppService(
         IModerationCaseRepository caseRepository,
@@ -55,7 +56,8 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         ISignalRepository signalRepository,
         SignalMatcher signalMatcher,
         IOptions<SignalOptions> signalOptions,
-        IRepository<ModerationStanding, Guid> standingRepository)
+        IRepository<ModerationStanding, Guid> standingRepository,
+        IOptions<ModerationOptions> moderationOptions)
     {
         _caseRepository = caseRepository;
         _reportRepository = reportRepository;
@@ -67,24 +69,31 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
         _signalMatcher = signalMatcher;
         _signalOptions = signalOptions.Value;
         _standingRepository = standingRepository;
+        _moderationOptions = moderationOptions.Value;
     }
 
     public virtual async Task<PagedResultDto<ModerationQueueItemDto>> GetQueueAsync(ModerationQueueInput input, CancellationToken cancellationToken = default)
     {
-        var total = await _caseRepository.CountQueueAsync(input.CityId, input.CategoryId, cancellationToken);
-        var reports = await _caseRepository.GetQueueAsync(input.CityId, input.CategoryId, input.SkipCount, input.MaxResultCount, cancellationToken);
-        var paths = await _areaRepository.GetDisplayPathsAsync(reports.Select(r => r.AreaId), cancellationToken);
-        return new PagedResultDto<ModerationQueueItemDto>(total, reports.Select(r => new ModerationQueueItemDto
+        var query = new ModerationQueueQuery(input.View, input.CityId, input.CategoryId,
+            Clock.Now.AddDays(-_moderationOptions.RecentlyPublishedDays));
+        var total = await _caseRepository.CountQueueAsync(query, cancellationToken);
+        var entries = await _caseRepository.GetQueueAsync(query, input.SkipCount, input.MaxResultCount, cancellationToken);
+        var paths = await _areaRepository.GetDisplayPathsAsync(entries.Select(e => e.Report.AreaId), cancellationToken);
+        return new PagedResultDto<ModerationQueueItemDto>(total, entries.Select(e => new ModerationQueueItemDto
         {
-            Id = r.Id,
-            Title = r.Title,
-            CategoryId = r.CategoryId,
-            SubCategoryId = r.SubCategoryId,
-            AreaPath = paths.GetValueOrDefault(r.AreaId, ""),
-            Visibility = r.Visibility,
-            ObservedAt = r.ObservedAt,
-            SubmittedAt = r.SubmittedAt!.Value,
-            AttachmentCount = r.Attachments.Count
+            Id = e.Report.Id,
+            Title = e.Report.Title,
+            CategoryId = e.Report.CategoryId,
+            SubCategoryId = e.Report.SubCategoryId,
+            AreaPath = paths.GetValueOrDefault(e.Report.AreaId, ""),
+            Visibility = e.Report.Visibility,
+            ObservedAt = e.Report.ObservedAt,
+            SubmittedAt = e.Report.SubmittedAt!.Value,
+            AttachmentCount = e.Report.Attachments.Count,
+            Reasons = e.Case.Reasons,
+            FlagCount = e.Case.FlagCount,
+            Decision = e.Case.Decision,
+            ResolvedAt = e.Case.ResolvedAt
         }).ToList());
     }
 
@@ -213,7 +222,9 @@ public class ModerationAppService : SinyalioAppService, IModerationAppService
             Note = c.Note,
             CreationTime = c.CreationTime,
             ResolvedAt = c.ResolvedAt,
-            ResolvedByUserName = c.ResolvedBy is { } by ? userNames.GetValueOrDefault(by) : null
+            ResolvedByUserName = c.ResolvedBy is { } by ? userNames.GetValueOrDefault(by) : null,
+            Reasons = c.Reasons,
+            FlagCount = c.FlagCount
         }).ToList();
         return dto;
     }

@@ -21,4 +21,14 @@ public class ModerationQueueItemDto : EntityDto<Guid>
     public DateTime SubmittedAt { get; set; }
 
     public int AttachmentCount { get; set; }
+
+    /// <summary>Why the report reached a moderator.</summary>
+    public ScreeningFlag Reasons { get; set; }
+
+    public int FlagCount { get; set; }
+
+    /// <summary>The case's decision, in the published and decided views.</summary>
+    public ModerationDecision? Decision { get; set; }
+
+    public DateTime? ResolvedAt { get; set; }
 }

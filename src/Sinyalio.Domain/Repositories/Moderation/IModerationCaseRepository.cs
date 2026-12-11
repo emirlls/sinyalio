@@ -15,11 +15,9 @@ public interface IModerationCaseRepository : IRepository<ModerationCase, Guid>
     /// <summary>Every case of a report, newest first.</summary>
     Task<List<ModerationCase>> GetByReportAsync(Guid reportId, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Reports with an open case, longest waiting first, with their attachments. <paramref name="cityId"/> keeps the
-    /// reports in that city (the city itself, its districts or their neighbourhoods).
-    /// </summary>
-    Task<List<Report>> GetQueueAsync(Guid? cityId, Guid? categoryId, int skipCount, int maxResultCount, CancellationToken cancellationToken = default);
+    /// <summary>One page of a queue view, with the reports' attachments.</summary>
+    Task<List<ModerationQueueEntry>> GetQueueAsync(ModerationQueueQuery query, int skipCount, int maxResultCount,
+        CancellationToken cancellationToken = default);
 
-    Task<long> CountQueueAsync(Guid? cityId, Guid? categoryId, CancellationToken cancellationToken = default);
+    Task<long> CountQueueAsync(ModerationQueueQuery query, CancellationToken cancellationToken = default);
 }

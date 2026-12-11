@@ -174,11 +174,12 @@ public class ModerationManagerTests : SinyalioIntegrationTestBase
         var otherCity = await ArrangeAsync();
         await SubmittedAsync(otherCity);
 
-        var queue = await WithUnitOfWorkAsync(() => Cases.GetQueueAsync(data.City.City.Id, null, 0, 10));
-        var count = await WithUnitOfWorkAsync(() => Cases.CountQueueAsync(data.City.City.Id, null));
-        var noise = await WithUnitOfWorkAsync(() => Cases.CountQueueAsync(data.City.City.Id, data.Noise.Id));
+        ModerationQueueQuery Waiting(Guid? categoryId) => new(ModerationQueueView.NeedsReview, data.City.City.Id, categoryId, DateTime.UtcNow);
+        var queue = await WithUnitOfWorkAsync(() => Cases.GetQueueAsync(Waiting(null), 0, 10));
+        var count = await WithUnitOfWorkAsync(() => Cases.CountQueueAsync(Waiting(null)));
+        var noise = await WithUnitOfWorkAsync(() => Cases.CountQueueAsync(Waiting(data.Noise.Id)));
 
-        queue.Select(r => r.Id).ShouldBe([first.Id, second.Id]);
+        queue.Select(e => e.Report.Id).ShouldBe([first.Id, second.Id]);
         count.ShouldBe(2);
         noise.ShouldBe(0);
     }

@@ -58,7 +58,7 @@
     "Permission:Sinyalio.Moderation.Default": "Moderasyon kuyruğunu görme",
     "Permission:Sinyalio.Moderation.Manage": "Bildirimleri onaylama, reddetme ve geri gönderme",
     "Sinyalio:Moderation:001": "Bu bildirim artık karar beklemiyor.",
-    "Sinyalio:Moderation:002": "Kendi bildiriminize karar veremezsiniz.",
+    "Sinyalio:Moderation:002": "Kendi bildiriminiz üzerinde bu işlemi yapamazsınız.",
     "Sinyalio:Moderation:003": "Bu karar için bildirim sahibine bir not yazın.",
     "Sinyalio:Moderation:004": "Bu bildirim yayında değil.",
     "Sinyalio:Moderation:005": "Bildirimin şu anki durumunda bu karar verilemez.",
