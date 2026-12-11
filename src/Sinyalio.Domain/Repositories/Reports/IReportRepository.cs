@@ -20,4 +20,7 @@ public interface IReportRepository : IRepository<Report, Guid>
 
     /// <summary>Reports the owner submitted since <paramref name="since"/>, withdrawn ones included.</summary>
     Task<int> CountSubmittedSinceAsync(Guid ownerId, DateTime since, CancellationToken cancellationToken = default);
+
+    /// <summary>Rejected reports, with their photos, whose last rejection or takedown was before <paramref name="rejectedBefore"/>.</summary>
+    Task<List<Report>> GetRejectedWithPhotosAsync(DateTime rejectedBefore, int maxCount, CancellationToken cancellationToken = default);
 }

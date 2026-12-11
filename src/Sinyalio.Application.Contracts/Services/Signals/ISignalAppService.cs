@@ -15,6 +15,12 @@ public interface ISignalAppService : IApplicationService
     /// <summary>A published signal; one without reports left is not found.</summary>
     Task<SignalDto> GetAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>An area's published signals in figures, over all of them.</summary>
+    Task<SignalAreaStatsDto> GetAreaStatsAsync(SignalAreaStatsInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Moderators: a clearer title and a summary for a published signal.</summary>
+    Task<SignalDto> UpdateTextAsync(Guid id, UpdateSignalTextDto input, CancellationToken cancellationToken = default);
+
     /// <summary>The signal's public reports, most recently observed first.</summary>
     Task<PagedResultDto<PublicSignalReportDto>> GetReportsAsync(Guid id, PagedResultRequestDto input, CancellationToken cancellationToken = default);
 

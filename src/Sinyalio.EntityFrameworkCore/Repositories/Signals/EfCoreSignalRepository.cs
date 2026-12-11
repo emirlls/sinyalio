@@ -85,6 +85,39 @@ public class EfCoreSignalRepository : EfCoreRepository<ISinyalioDbContext, Signa
         return await Published(await GetDbContextAsync(), query).LongCountAsync(GetCancellationToken(cancellationToken));
     }
 
+    public async Task<SignalStats> GetPublishedStatsAsync(SignalQuery query, DateTime since, DateTime firstSeenFrom,
+        int topCategories, CancellationToken cancellationToken = default)
+    {
+        var signals = Published(await GetDbContextAsync(), query);
+        var token = GetCancellationToken(cancellationToken);
+        var totals = await signals
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Total = g.Count(),
+                Open = g.Count(s => SignalStatuses.Open.Contains(s.Status)),
+                Resolved = g.Count(s => SignalStatuses.Resolved.Contains(s.Status)),
+                ResolvedVotes = g.Sum(s => s.ResolvedVoteCount),
+                ConfirmedSince = g.Count(s => s.ConfirmationCount > 0 && s.LastObservedAt >= since)
+            })
+            .FirstOrDefaultAsync(token);
+        var categories = await signals
+            .GroupBy(s => s.CategoryId)
+            .Select(g => new { CategoryId = g.Key, Count = g.Count() })
+            .OrderByDescending(c => c.Count).ThenBy(c => c.CategoryId)
+            .Take(topCategories)
+            .ToListAsync(token);
+        var perDay = await signals
+            .Where(s => s.FirstObservedAt >= firstSeenFrom)
+            .GroupBy(s => s.FirstObservedAt.Date)
+            .Select(g => new { Day = g.Key, Count = g.Count() })
+            .ToListAsync(token);
+
+        return new SignalStats(totals?.Total ?? 0, totals?.Open ?? 0, totals?.Resolved ?? 0, totals?.ResolvedVotes ?? 0,
+            totals?.ConfirmedSince ?? 0, categories.Select(c => new CategoryCount(c.CategoryId, c.Count)).ToList(),
+            perDay.ToDictionary(d => d.Day, d => d.Count));
+    }
+
     public async Task<List<PublicSignalReport>> GetPublicReportsAsync(Guid signalId, int skipCount, int maxResultCount,
         CancellationToken cancellationToken = default)
     {

@@ -10,6 +10,7 @@ using Sinyalio.Dtos.Signals;
 using Sinyalio.Entities.Signals;
 using Sinyalio.Managers.Moderation;
 using Sinyalio.Managers.Signals;
+using Sinyalio.Permissions.Moderation;
 using Sinyalio.Permissions.Signals;
 using Sinyalio.Repositories.Moderation;
 using Volo.Abp.Users;
@@ -23,6 +24,9 @@ namespace Sinyalio.Services.Signals;
 [AllowAnonymous]
 public class SignalAppService : SinyalioAppService, ISignalAppService
 {
+    private const int StatsDays = 7;
+    private const int TopCategoryCount = 3;
+
     private readonly ISignalRepository _signalRepository;
     private readonly IAreaRepository _areaRepository;
     private readonly SignalOptions _options;
@@ -61,6 +65,36 @@ public class SignalAppService : SinyalioAppService, ISignalAppService
         dto.Summary = signal.Summary;
         dto.LastCalculatedAt = signal.LastCalculatedAt;
         return dto;
+    }
+
+    public virtual async Task<SignalAreaStatsDto> GetAreaStatsAsync(SignalAreaStatsInput input, CancellationToken cancellationToken = default)
+    {
+        var areaIds = input.AreaId is { } areaId
+            ? await _areaRepository.GetSelfAndDescendantIdsAsync([areaId], cancellationToken)
+            : null;
+        var today = Clock.Now.ToUniversalTime().Date;
+        var firstDay = today.AddDays(1 - StatsDays);
+        var stats = await _signalRepository.GetPublishedStatsAsync(new SignalQuery(null, null, null, null, null, AreaIds: areaIds),
+            Clock.Now.AddDays(-StatsDays), firstDay, TopCategoryCount, cancellationToken);
+        return new SignalAreaStatsDto
+        {
+            Total = stats.Total,
+            Open = stats.Open,
+            Resolved = stats.Resolved,
+            ResolvedVotes = stats.ResolvedVotes,
+            ConfirmedThisWeek = stats.ConfirmedSince,
+            NewPerDay = Enumerable.Range(0, StatsDays).Select(d => stats.FirstSeenPerDay.GetValueOrDefault(firstDay.AddDays(d))).ToArray(),
+            TopCategories = stats.TopCategories.Select(c => new CategoryCountDto { CategoryId = c.CategoryId, Count = c.Count }).ToList()
+        };
+    }
+
+    [Authorize(ModerationPermissions.Manage)]
+    public virtual async Task<SignalDto> UpdateTextAsync(Guid id, UpdateSignalTextDto input, CancellationToken cancellationToken = default)
+    {
+        var signal = await GetPublishedAsync(id, cancellationToken);
+        signal.Describe(input.Title, input.Summary);
+        await _signalRepository.UpdateAsync(signal, autoSave: true, cancellationToken);
+        return await GetAsync(id, cancellationToken);
     }
 
     public virtual async Task<PagedResultDto<PublicSignalReportDto>> GetReportsAsync(Guid id, PagedResultRequestDto input,

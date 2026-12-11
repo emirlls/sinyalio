@@ -61,7 +61,7 @@ public class CategoryTests : SinyalioIntegrationTestBase
     public async Task List_returns_only_active_categories_in_sort_order()
     {
         await SeedAsync();
-        var hidden = new Category(Guid.NewGuid(), $"hidden-{Guid.NewGuid():N}"[..20], null, "eye-off", 0, false);
+        var hidden = new Category(Guid.NewGuid(), $"hidden-{Guid.NewGuid():N}"[..20], null, "eye-off", 0, false, "Gizli", null);
         hidden.Deactivate();
         await WithUnitOfWorkAsync(() => Categories.InsertAsync(hidden));
 

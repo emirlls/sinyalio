@@ -17,4 +17,7 @@ public class ReportOptions
 
     /// <summary>How far back an observation may be dated.</summary>
     public int MaxObservedAgeDays { get; set; } = 90;
+
+    /// <summary>Days a rejected report keeps its photos, so the decision can still be reviewed.</summary>
+    public int RejectedPhotoRetentionDays { get; set; } = 90;
 }

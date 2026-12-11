@@ -8,6 +8,9 @@ public class AreaDto : EntityDto<Guid>
 {
     public Guid? ParentId { get; set; }
 
+    /// <summary>The province the area lies in (itself for a province), so a picker can fill its lists.</summary>
+    public Guid? CityId { get; set; }
+
     public AreaType Type { get; set; }
 
     public string Name { get; set; } = default!;

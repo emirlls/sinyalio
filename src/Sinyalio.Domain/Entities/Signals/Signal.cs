@@ -1,5 +1,6 @@
 using System;
 using NetTopologySuite.Geometries;
+using Sinyalio.Constants;
 using Sinyalio.Enums;
 using Sinyalio.Events.Signals;
 using Sinyalio.Managers.Signals;
@@ -69,6 +70,15 @@ public class Signal : AuditedAggregateRoot<Guid>
     /// decide it: enough "resolved" votes outnumbering the people still affected resolve it, otherwise the contributor
     /// threshold makes it active. A change is announced to the signal's followers.
     /// </summary>
+    /// <summary>A moderator's wording: a clearer title than the first report's, and an optional summary.</summary>
+    public void Describe(string title, string? summary)
+    {
+        Title = Check.Length(title?.Trim(), nameof(title), SignalConstants.TitleMaxLength, ReportConstants.TitleMinLength)!;
+        Summary = string.IsNullOrWhiteSpace(summary)
+            ? null
+            : Check.Length(summary.Trim(), nameof(summary), SignalConstants.SummaryMaxLength);
+    }
+
     public void Apply(SignalStatistics stats, SignalOptions options, DateTime now)
     {
         LastCalculatedAt = now;

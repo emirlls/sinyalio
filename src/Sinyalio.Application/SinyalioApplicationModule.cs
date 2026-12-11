@@ -34,5 +34,6 @@ public class SinyalioApplicationModule : AbpModule
     {
         await context.AddBackgroundWorkerAsync<NotificationEmailWorker>();
         await context.AddBackgroundWorkerAsync<NotificationRetentionWorker>();
+        await context.AddBackgroundWorkerAsync<ReportMediaRetentionWorker>();
     }
 }

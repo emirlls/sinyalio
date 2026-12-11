@@ -56,6 +56,20 @@ public class EfCoreReportRepository : EfCoreRepository<ISinyalioDbContext, Repor
             .CountAsync(r => r.OwnerId == ownerId && r.SubmittedAt >= since, GetCancellationToken(cancellationToken));
     }
 
+    public async Task<List<Report>> GetRejectedWithPhotosAsync(DateTime rejectedBefore, int maxCount,
+        CancellationToken cancellationToken = default)
+    {
+        var events = (await GetDbContextAsync()).ReportEvents;
+        return await (await WithDetailsAsync())
+            .Where(r => r.ModerationStatus == ModerationStatus.Rejected && r.Attachments.Any())
+            .Where(r => events.Where(e => e.ReportId == r.Id
+                                                && (e.Type == ReportEventType.Rejected || e.Type == ReportEventType.Unpublished))
+                .Max(e => (DateTime?)e.OccurredAt) < rejectedBefore)
+            .OrderBy(r => r.Id)
+            .Take(maxCount)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
     private static IQueryable<Report> Owned(IQueryable<Report> query, Guid ownerId, ReportStatus? status) =>
         query.Where(r => r.OwnerId == ownerId).Where(r => status == null || r.Status == status);
 }

@@ -34,4 +34,10 @@ public class MyActivityController : SinyalioController, IMyActivityAppService
     public Task<PagedResultDto<SignalSummaryDto>> GetFollowedSignalsAsync([FromQuery] PagedResultRequestDto input,
         CancellationToken cancellationToken = default)
         => _activityAppService.GetFollowedSignalsAsync(input, cancellationToken);
+
+    [HttpGet("confirmed-signals")]
+    [Authorize(SignalPermissions.Default)]
+    public Task<PagedResultDto<SignalSummaryDto>> GetConfirmedSignalsAsync([FromQuery] PagedResultRequestDto input,
+        CancellationToken cancellationToken = default)
+        => _activityAppService.GetConfirmedSignalsAsync(input, cancellationToken);
 }

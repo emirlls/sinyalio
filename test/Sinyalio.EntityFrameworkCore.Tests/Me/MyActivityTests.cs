@@ -65,4 +65,22 @@ public class MyActivityTests : SignalIntegrationTestBase
         followed.TotalCount.ShouldBe(1);
         followed.Items.Single().Id.ShouldBe((await SignalOfAsync(kept)).Id);
     }
+
+    [Fact]
+    public async Task Confirmed_signals_list_the_ones_the_person_answered()
+    {
+        var data = await ArrangeAsync();
+        var me = Guid.NewGuid();
+        var answered = await SubmittedAsync(data);
+        await ApproveAsync(answered);
+        var other = await SubmittedAsync(data, northMeters: 2000);
+        await ApproveAsync(other);
+        var answeredSignal = (await SignalOfAsync(answered)).Id;
+        await AsUserAsync(Person(me), () => Participation.ConfirmAsync(answeredSignal, new ConfirmSignalDto { Type = ConfirmationType.Experiencing }));
+
+        var confirmed = await AsUserAsync(Person(me), () => Activity.GetConfirmedSignalsAsync(new PagedResultRequestDto()));
+
+        confirmed.TotalCount.ShouldBe(1);
+        confirmed.Items.Single().Id.ShouldBe(answeredSignal);
+    }
 }

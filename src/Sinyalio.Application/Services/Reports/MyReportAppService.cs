@@ -88,7 +88,11 @@ public class MyReportAppService : SinyalioAppService, IMyReportAppService
             throw new BusinessException(ExceptionCodes.Report.NotEditable);
         }
 
-        await _reportRepository.DeleteAsync(report, cancellationToken: cancellationToken);
+        var photos = report.TakeOffPhotos();
+        // Saved before the soft delete: ABP marks a soft-deleted row unchanged apart from its deletion fields.
+        await _reportRepository.UpdateAsync(report, autoSave: true, cancellationToken);
+        await _reportRepository.DeleteAsync(report, autoSave: true, cancellationToken);
+        await _attachmentManager.DeleteFilesAsync(photos, cancellationToken);
     }
 
     [Authorize(ReportPermissions.Manage)]
@@ -117,12 +121,23 @@ public class MyReportAppService : SinyalioAppService, IMyReportAppService
     public virtual async Task<MyReportDto> AddAttachmentAsync(Guid id, ReportAttachmentUploadDto input, CancellationToken cancellationToken = default)
     {
         var report = await GetOwnedAsync(id, cancellationToken);
+        ReportAttachment attachment;
         await using (var content = input.File.GetStream())
         {
-            await _attachmentManager.AddAsync(report, content, cancellationToken);
+            attachment = await _attachmentManager.AddAsync(report, content, cancellationToken);
         }
 
-        await _reportRepository.UpdateAsync(report, cancellationToken: cancellationToken);
+        try
+        {
+            // Saved here, not at the end of the request, so a refused record can take its file with it.
+            await _reportRepository.UpdateAsync(report, autoSave: true, cancellationToken);
+        }
+        catch
+        {
+            await _attachmentManager.DeleteFilesAsync([attachment], CancellationToken.None);
+            throw;
+        }
+
         return await ToDtoAsync(report, cancellationToken);
     }
 

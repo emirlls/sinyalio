@@ -9,7 +9,7 @@ namespace Sinyalio.Categories;
 
 public class CategoryMatchingTests
 {
-    private static Category New() => new(Guid.NewGuid(), "street-light", null, "lamp", 0, false);
+    private static Category New() => new(Guid.NewGuid(), "street-light", null, "lamp", 0, false, "Sokak lambası", null);
 
     [Fact]
     public void Matching_can_be_overridden_and_cleared()

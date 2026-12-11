@@ -29,4 +29,24 @@ public class EfCoreCategoryRepository : EfCoreRepository<ISinyalioDbContext, Cat
             .ThenBy(c => c.Slug)
             .ToListAsync(GetCancellationToken(cancellationToken));
     }
+
+    public async Task<List<Category>> GetAllSortedAsync(CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .OrderBy(c => c.SortOrder)
+            .ThenBy(c => c.Slug)
+            .ToListAsync(GetCancellationToken(cancellationToken));
+    }
+
+    public async Task<int> GetMaxSortOrderAsync(Guid? parentId, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync())
+            .Where(c => c.ParentId == parentId)
+            .MaxAsync(c => (int?)c.SortOrder, GetCancellationToken(cancellationToken)) ?? 0;
+    }
+
+    public async Task<bool> SlugExistsAsync(string slug, CancellationToken cancellationToken = default)
+    {
+        return await (await GetQueryableAsync()).AnyAsync(c => c.Slug == slug, GetCancellationToken(cancellationToken));
+    }
 }

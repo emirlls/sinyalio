@@ -60,7 +60,7 @@ public class MyActivityAppService : SinyalioAppService, IMyActivityAppService
             InReviewCount = CountOf((status, moderation) => status == ReportStatus.Submitted && moderation == ModerationStatus.Pending),
             PublishedCount = CountOf((status, moderation) => status == ReportStatus.Submitted && moderation == ModerationStatus.Approved),
             FollowingCount = await AsyncExecuter.CountAsync(await FollowedPublishedAsync(userId), cancellationToken),
-            ConfirmationCount = await _confirmationRepository.CountAsync(c => c.UserId == userId, cancellationToken)
+            ConfirmationCount = await AsyncExecuter.CountAsync(await ConfirmedPublishedAsync(userId), cancellationToken)
         };
     }
 
@@ -68,13 +68,32 @@ public class MyActivityAppService : SinyalioAppService, IMyActivityAppService
     public virtual async Task<PagedResultDto<SignalSummaryDto>> GetFollowedSignalsAsync(PagedResultRequestDto input,
         CancellationToken cancellationToken = default)
     {
-        var followed = await FollowedPublishedAsync(CurrentUser.GetId());
-        var total = await AsyncExecuter.CountAsync(followed, cancellationToken);
+        return await PageAsync(await FollowedPublishedAsync(CurrentUser.GetId()), input, cancellationToken);
+    }
+
+    [Authorize(SignalPermissions.Default)]
+    public virtual async Task<PagedResultDto<SignalSummaryDto>> GetConfirmedSignalsAsync(PagedResultRequestDto input,
+        CancellationToken cancellationToken = default)
+    {
+        return await PageAsync(await ConfirmedPublishedAsync(CurrentUser.GetId()), input, cancellationToken);
+    }
+
+    private async Task<PagedResultDto<SignalSummaryDto>> PageAsync(IQueryable<Signal> query, PagedResultRequestDto input,
+        CancellationToken cancellationToken)
+    {
+        var total = await AsyncExecuter.CountAsync(query, cancellationToken);
         var signals = await AsyncExecuter.ToListAsync(
-            followed.OrderByDescending(s => s.LastObservedAt).Skip(input.SkipCount).Take(input.MaxResultCount), cancellationToken);
+            query.OrderByDescending(s => s.LastObservedAt).Skip(input.SkipCount).Take(input.MaxResultCount), cancellationToken);
         var paths = await _areaRepository.GetDisplayPathsAsync(signals.Select(s => s.AreaId), cancellationToken);
         return new PagedResultDto<SignalSummaryDto>(total,
             signals.Select(s => SignalDtoMapper.Fill(new SignalSummaryDto(), s, paths.GetValueOrDefault(s.AreaId, ""))).ToList());
+    }
+
+    private async Task<IQueryable<Signal>> ConfirmedPublishedAsync(Guid userId)
+    {
+        var confirmations = await _confirmationRepository.GetQueryableAsync();
+        return (await _signalRepository.GetQueryableAsync())
+            .Where(s => s.IsPublished && confirmations.Any(c => c.SignalId == s.Id && c.UserId == userId));
     }
 
     private async Task<IQueryable<Signal>> FollowedPublishedAsync(Guid userId)

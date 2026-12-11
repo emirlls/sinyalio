@@ -63,6 +63,22 @@ public class NotificationEmailTests : SinyalioIntegrationTestBase
     }
 
     [Fact]
+    public async Task A_notification_deleted_during_a_pass_does_not_stop_the_others()
+    {
+        var user = await ConfirmedUserAsync();
+        var first = await PendingAsync(user.Id, Guid.NewGuid());
+        var deleted = await PendingAsync(user.Id, Guid.NewGuid());
+        var last = await PendingAsync(user.Id, Guid.NewGuid());
+        GetRequiredService<MailFailures>().BeforeSend[first.Id] = () => WithUnitOfWorkAsync(() =>
+            Notifications.DeleteAsync(deleted.Id, autoSave: true));
+
+        await Sender.SendPendingAsync();
+
+        (await ReloadAsync(first)).EmailStatus.ShouldBe(EmailStatus.Sent);
+        (await ReloadAsync(last)).EmailStatus.ShouldBe(EmailStatus.Sent);
+    }
+
+    [Fact]
     public async Task A_failing_mail_is_retried_and_then_given_up()
     {
         var user = await ConfirmedUserAsync();

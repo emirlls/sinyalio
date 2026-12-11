@@ -6,7 +6,9 @@ using Shouldly;
 using Sinyalio.Areas;
 using Sinyalio.Constants;
 using Sinyalio.Media;
+using Microsoft.EntityFrameworkCore;
 using Sinyalio.Data;
+using Sinyalio.EntityFrameworkCore;
 using Sinyalio.Dtos.Reports;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Enums;
@@ -18,6 +20,7 @@ using Volo.Abp.Content;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.EntityFrameworkCore;
 using Xunit;
 
 namespace Sinyalio.Reports;
@@ -71,6 +74,43 @@ public class ReportAttachmentTests : SinyalioIntegrationTestBase
         ImageBytes.Contains(stored, ImageBytes.GpsMarker).ShouldBeFalse();
         stored.Length.ShouldBe((int)attachment.Size);
     }
+
+    [Fact]
+    public async Task A_photo_whose_record_cannot_be_saved_leaves_no_file_behind()
+    {
+        var draft = await CreateDraftAsync(TestUsers.Citizen);
+        await FailAttachmentInsertsAsync(draft.Id, () => AsUserAsync(TestUsers.Citizen, () =>
+            Should.ThrowAsync<Exception>(() => Service.AddAttachmentAsync(draft.Id, Upload(ImageBytes.Jpeg())))));
+
+        var folder = Path.Combine(SinyalioIntegrationTestModule.BlobPath, "host", "report-media", $"{draft.Id:N}");
+        (Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories) : []).ShouldBeEmpty();
+    }
+
+    /// <summary>Makes the database refuse photo records of one report while <paramref name="action"/> runs.</summary>
+    private async Task FailAttachmentInsertsAsync(Guid reportId, Func<Task> action)
+    {
+        var name = $"fail_{reportId:N}";
+        await ExecuteSqlAsync($"""
+            CREATE FUNCTION {name}() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'refused by test'; END $$;
+            CREATE TRIGGER {name} BEFORE INSERT ON report_attachments FOR EACH ROW
+            WHEN (NEW.report_id = '{reportId}') EXECUTE FUNCTION {name}();
+            """);
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            await ExecuteSqlAsync($"DROP TRIGGER {name} ON report_attachments; DROP FUNCTION {name}();");
+        }
+    }
+
+    private Task ExecuteSqlAsync(string sql) => WithUnitOfWorkAsync(async () =>
+    {
+        var context = await GetRequiredService<IDbContextProvider<SinyalioDbContext>>().GetDbContextAsync();
+        await context.Database.ExecuteSqlRawAsync(sql);
+    });
 
     [Fact]
     public async Task A_file_named_like_a_photo_but_holding_something_else_is_refused()

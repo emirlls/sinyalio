@@ -66,8 +66,9 @@ public class NotificationEmailSender : ITransientDependency
     private async Task SendAsync(Guid id, CancellationToken cancellationToken)
     {
         using var unitOfWork = _unitOfWorkManager.Begin(requiresNew: true);
-        var notification = await _notificationRepository.GetAsync(id, cancellationToken: cancellationToken);
-        if (notification.EmailStatus != EmailStatus.Pending)
+        // Retention may have deleted it since the batch was listed; the rest of the pass goes on.
+        var notification = await _notificationRepository.FindAsync(id, cancellationToken: cancellationToken);
+        if (notification is null || notification.EmailStatus != EmailStatus.Pending)
         {
             return;
         }

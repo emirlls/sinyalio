@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sinyalio.Dtos.Signals;
+using Sinyalio.Permissions.Moderation;
 using Sinyalio.Permissions.Signals;
 using Sinyalio.Services.Signals;
 using Volo.Abp;
@@ -31,6 +32,15 @@ public class SignalController : SinyalioController, ISignalAppService
     [HttpGet("{id:guid}")]
     public Task<SignalDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
         => _signalAppService.GetAsync(id, cancellationToken);
+
+    [HttpGet("area-stats")]
+    public Task<SignalAreaStatsDto> GetAreaStatsAsync([FromQuery] SignalAreaStatsInput input, CancellationToken cancellationToken = default)
+        => _signalAppService.GetAreaStatsAsync(input, cancellationToken);
+
+    [HttpPut("{id:guid}/text")]
+    [Authorize(ModerationPermissions.Manage)]
+    public Task<SignalDto> UpdateTextAsync(Guid id, UpdateSignalTextDto input, CancellationToken cancellationToken = default)
+        => _signalAppService.UpdateTextAsync(id, input, cancellationToken);
 
     [HttpGet("{id:guid}/reports")]
     public Task<PagedResultDto<PublicSignalReportDto>> GetReportsAsync(Guid id, [FromQuery] PagedResultRequestDto input,

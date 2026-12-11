@@ -43,6 +43,18 @@ public class AreaAppServiceTests : SinyalioIntegrationTestBase
     }
 
     [Fact]
+    public async Task A_found_area_names_its_city_so_a_picker_can_fill_its_lists()
+    {
+        var data = await CreateCityAsync();
+
+        var found = (await Service.SearchAsync(new AreaSearchInput { Filter = data.Token })).Items;
+
+        found.Single(a => a.Id == data.Neighborhood.Id).CityId.ShouldBe(data.City.Id);
+        found.Single(a => a.Id == data.District.Id).CityId.ShouldBe(data.City.Id);
+        found.Single(a => a.Id == data.City.Id).CityId.ShouldBe(data.City.Id);
+    }
+
+    [Fact]
     public async Task An_area_carries_the_box_its_boundary_spans_so_a_map_can_show_all_of_it()
     {
         var data = await CreateCityAsync();

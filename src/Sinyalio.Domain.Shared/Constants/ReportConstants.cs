@@ -15,6 +15,9 @@ public static class ReportConstants
     public const long AttachmentRequestSizeLimitInBytes = 11 * 1024 * 1024;
 
     public const string ContainerName = "report-media";
+
+    public const int MediaCleanupPeriodMilliseconds = 6 * 60 * 60 * 1_000;
+    public const string MediaCleanupLockName = "Sinyalio:ReportMediaRetentionWorker";
     public const string JpegContentType = "image/jpeg";
     public const string PngContentType = "image/png";
     public const string WebpContentType = "image/webp";

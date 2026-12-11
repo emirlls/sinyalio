@@ -20,6 +20,7 @@ public static class ExceptionCodes
         private const string CodePrefix = $"{Prefix}Category:";
         public const string InvalidSlug = $"{CodePrefix}001";
         public const string InvalidMatching = $"{CodePrefix}002";
+        public const string InvalidParent = $"{CodePrefix}003";
     }
 
     public static class Report

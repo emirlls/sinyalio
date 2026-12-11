@@ -14,4 +14,7 @@ public interface IMyActivityAppService : IApplicationService
 
     /// <summary>Published signals the person follows, most recently observed first.</summary>
     Task<PagedResultDto<SignalSummaryDto>> GetFollowedSignalsAsync(PagedResultRequestDto input, CancellationToken cancellationToken = default);
+
+    /// <summary>Published signals the person said they experience (or saw resolved), most recently observed first.</summary>
+    Task<PagedResultDto<SignalSummaryDto>> GetConfirmedSignalsAsync(PagedResultRequestDto input, CancellationToken cancellationToken = default);
 }

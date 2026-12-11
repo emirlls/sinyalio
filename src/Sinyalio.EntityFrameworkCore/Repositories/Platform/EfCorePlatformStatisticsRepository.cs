@@ -13,8 +13,6 @@ namespace Sinyalio.Repositories.Platform;
 
 public class EfCorePlatformStatisticsRepository : IPlatformStatisticsRepository, ITransientDependency
 {
-    private static readonly SignalStatus[] OpenStatuses = [SignalStatus.Emerging, SignalStatus.Active, SignalStatus.Stabilizing];
-    private static readonly SignalStatus[] ResolvedStatuses = [SignalStatus.Resolved, SignalStatus.Monitoring];
 
     private readonly IDbContextProvider<ISinyalioDbContext> _dbContextProvider;
 
@@ -48,14 +46,14 @@ public class EfCorePlatformStatisticsRepository : IPlatformStatisticsRepository,
     public async Task<int> CountOpenSignalsAsync(CancellationToken cancellationToken = default)
     {
         var db = await DbAsync();
-        return await db.Signals.CountAsync(s => s.IsPublished && OpenStatuses.Contains(s.Status), cancellationToken);
+        return await db.Signals.CountAsync(s => s.IsPublished && SignalStatuses.Open.Contains(s.Status), cancellationToken);
     }
 
     public async Task<List<CityCount>> GetOpenSignalsPerCityAsync(CancellationToken cancellationToken = default)
     {
         var db = await DbAsync();
         var perArea = await db.Signals
-            .Where(s => s.IsPublished && OpenStatuses.Contains(s.Status))
+            .Where(s => s.IsPublished && SignalStatuses.Open.Contains(s.Status))
             .GroupBy(s => s.AreaId)
             .Select(g => new { AreaId = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
@@ -101,7 +99,7 @@ public class EfCorePlatformStatisticsRepository : IPlatformStatisticsRepository,
     {
         var db = await DbAsync();
         return await db.Signals
-            .Where(s => s.IsPublished && OpenStatuses.Contains(s.Status))
+            .Where(s => s.IsPublished && SignalStatuses.Open.Contains(s.Status))
             .GroupBy(s => s.CategoryId)
             .OrderByDescending(g => g.Count())
             .Select(g => new KeyCount(g.Key, g.Count()))
@@ -192,6 +190,6 @@ public class EfCorePlatformStatisticsRepository : IPlatformStatisticsRepository,
     public async Task<int> CountResolvedSignalsAsync(CancellationToken cancellationToken = default)
     {
         var db = await DbAsync();
-        return await db.Signals.CountAsync(s => s.IsPublished && ResolvedStatuses.Contains(s.Status), cancellationToken);
+        return await db.Signals.CountAsync(s => s.IsPublished && SignalStatuses.Resolved.Contains(s.Status), cancellationToken);
     }
 }

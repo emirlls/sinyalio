@@ -205,4 +205,47 @@ public class SignalAppServiceTests : SinyalioIntegrationTestBase
         moved.SignalId.ShouldNotBeNull().ShouldNotBe(first.SignalId!.Value);
         (await Signals.GetAsync(first.SignalId.Value)).ReportCount.ShouldBe(1);
     }
+
+    [Fact]
+    public async Task A_moderator_retitles_a_signal_and_writes_its_summary()
+    {
+        var data = await ArrangeAsync();
+        var signalId = (await ApproveAsync((await SubmittedAsync(data)).Id)).SignalId!.Value;
+
+        await AsUserAsync(TestUsers.Moderator, () => Signals.UpdateTextAsync(signalId, new UpdateSignalTextDto
+        {
+            Title = "  Cadde boyunca lambalar yanmıyor ",
+            Summary = "Akşamları cadde karanlık; birkaç kişi aynı sorunu bildirdi."
+        }));
+
+        var signal = await Signals.GetAsync(signalId);
+        (signal.Title, signal.Summary).ShouldBe(("Cadde boyunca lambalar yanmıyor", "Akşamları cadde karanlık; birkaç kişi aynı sorunu bildirdi."));
+    }
+
+    [Fact]
+    public async Task A_signal_cannot_lose_its_title()
+    {
+        var data = await ArrangeAsync();
+        var signalId = (await ApproveAsync((await SubmittedAsync(data)).Id)).SignalId!.Value;
+
+        await AsUserAsync(TestUsers.Moderator, () => Should.ThrowAsync<AbpValidationException>(() =>
+            Signals.UpdateTextAsync(signalId, new UpdateSignalTextDto { Title = " " })));
+    }
+
+    [Fact]
+    public async Task An_area_s_figures_count_every_published_signal_in_it()
+    {
+        var data = await ArrangeAsync();
+        await ApproveAsync((await SubmittedAsync(data)).Id);
+        await ApproveAsync((await SubmittedAsync(data, north: 0.02)).Id);
+        await SubmittedAsync(data, north: 0.04);
+
+        var stats = await Signals.GetAreaStatsAsync(new SignalAreaStatsInput { AreaId = data.City.City.Id });
+
+        (stats.Total, stats.Open, stats.Resolved, stats.ResolvedVotes).ShouldBe((2, 2, 0, 0));
+        stats.NewPerDay.Length.ShouldBe(7);
+        stats.NewPerDay.Sum().ShouldBe(2);
+        var top = stats.TopCategories.ShouldHaveSingleItem();
+        (top.CategoryId, top.Count).ShouldBe((data.Lighting.Id, 2));
+    }
 }

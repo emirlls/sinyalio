@@ -8,7 +8,7 @@ namespace Sinyalio.Entities.Categories;
 
 /// <summary>
 /// A kind of problem people report (e.g. lighting → street light). Two levels: a top-level group and its
-/// subcategories. The name is not stored: it is the localized text of <see cref="CategoryConstants.NameKey"/>.
+/// subcategories. Administrators name it in Turkish and, optionally, in English.
 /// </summary>
 public class Category : AuditedAggregateRoot<Guid>
 {
@@ -17,6 +17,11 @@ public class Category : AuditedAggregateRoot<Guid>
     public string Slug { get; private set; } = default!;
 
     public Guid? ParentId { get; private set; }
+
+    public string Name { get; private set; } = default!;
+
+    /// <summary>The English name; without one, English readers see the Turkish name.</summary>
+    public string? NameEn { get; private set; }
 
     /// <summary>Name of the icon the web client draws for it (lucide icon names).</summary>
     public string Icon { get; private set; } = default!;
@@ -40,7 +45,7 @@ public class Category : AuditedAggregateRoot<Guid>
     {
     }
 
-    public Category(Guid id, string slug, Guid? parentId, string icon, int sortOrder, bool isSensitive)
+    public Category(Guid id, string slug, Guid? parentId, string icon, int sortOrder, bool isSensitive, string name, string? nameEn)
         : base(id)
     {
         if (string.IsNullOrEmpty(slug) || slug.Length > CategoryConstants.SlugMaxLength || !SlugRegex.IsMatch(slug))
@@ -50,11 +55,22 @@ public class Category : AuditedAggregateRoot<Guid>
 
         Slug = slug;
         ParentId = parentId;
-        Icon = Check.NotNullOrWhiteSpace(icon, nameof(icon), CategoryConstants.IconMaxLength);
-        SortOrder = sortOrder;
-        IsSensitive = isSensitive;
         IsActive = true;
+        Describe(name, nameEn, icon, isSensitive, sortOrder);
     }
+
+    /// <summary>Everything an administrator may change; the slug and the parent stay, as reports rely on them.</summary>
+    public void Describe(string name, string? nameEn, string icon, bool isSensitive, int sortOrder)
+    {
+        Name = Check.NotNullOrWhiteSpace(name, nameof(name), CategoryConstants.NameMaxLength).Trim();
+        NameEn = string.IsNullOrWhiteSpace(nameEn) ? null : Check.Length(nameEn.Trim(), nameof(nameEn), CategoryConstants.NameMaxLength);
+        Icon = Check.NotNullOrWhiteSpace(icon, nameof(icon), CategoryConstants.IconMaxLength);
+        IsSensitive = isSensitive;
+        SortOrder = sortOrder;
+    }
+
+    /// <summary>The name for a reader of <paramref name="language"/> (a two-letter code).</summary>
+    public string NameIn(string language) => language == "en" && NameEn is not null ? NameEn : Name;
 
     /// <summary>Sets this category's own matching range; null keeps the platform default for that part.</summary>
     public void SetMatching(double? radiusMeters, int? windowDays)

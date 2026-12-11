@@ -189,6 +189,20 @@ public class Report : FullAuditedAggregateRoot<Guid>
         _attachments.Add(attachment);
     }
 
+    /// <summary>Takes every photo off a draft being deleted, or off a rejected report past its photo retention.</summary>
+    /// <returns>The photos taken off, whose files the caller deletes.</returns>
+    public IReadOnlyList<ReportAttachment> TakeOffPhotos()
+    {
+        if (Status != ReportStatus.Draft && ModerationStatus != ModerationStatus.Rejected)
+        {
+            throw new BusinessException(ExceptionCodes.Report.NotEditable);
+        }
+
+        var removed = _attachments.ToList();
+        _attachments.Clear();
+        return removed;
+    }
+
     /// <returns>The removed attachment, or null when the report has none with this id.</returns>
     public ReportAttachment? RemoveAttachment(Guid attachmentId)
     {

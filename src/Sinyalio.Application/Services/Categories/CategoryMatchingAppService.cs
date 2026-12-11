@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -47,7 +48,7 @@ public class CategoryMatchingAppService : SinyalioAppService, ICategoryMatchingA
         Id = category.Id,
         ParentId = category.ParentId,
         Slug = category.Slug,
-        DisplayName = L[CategoryConstants.NameKey(category.Slug)],
+        DisplayName = category.NameIn(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),
         RadiusMeters = category.MatchRadiusMeters ?? _signalOptions.CandidateRadiusMeters,
         WindowDays = category.MatchWindowDays ?? _signalOptions.CandidateWindowDays,
         HasOverride = category.MatchRadiusMeters.HasValue || category.MatchWindowDays.HasValue

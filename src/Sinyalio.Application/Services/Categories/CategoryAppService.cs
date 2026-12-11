@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -32,7 +33,7 @@ public class CategoryAppService : SinyalioAppService, ICategoryAppService
         Id = category.Id,
         ParentId = category.ParentId,
         Slug = category.Slug,
-        DisplayName = L[CategoryConstants.NameKey(category.Slug)],
+        DisplayName = category.NameIn(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),
         Icon = category.Icon,
         IsSensitive = category.IsSensitive,
         SortOrder = category.SortOrder

@@ -32,8 +32,21 @@ public sealed record SmallSensitiveFilter(IReadOnlyCollection<Guid> SensitiveCat
 /// <summary>A public report's text as anyone may read it: no owner, no place, no photos.</summary>
 public sealed record PublicSignalReport(Guid ReportId, Guid OwnerId, string Title, string Description, DateTime ObservedAt, Guid AreaId);
 
+/// <summary>Published signals of a query in figures; <see cref="FirstSeenPerDay"/> covers the days asked for.</summary>
+public sealed record SignalStats(int Total, int Open, int Resolved, int ResolvedVotes, int ConfirmedSince,
+    IReadOnlyList<CategoryCount> TopCategories, IReadOnlyDictionary<DateTime, int> FirstSeenPerDay);
+
+public sealed record CategoryCount(Guid CategoryId, int Count);
+
 public interface ISignalRepository : IRepository<Signal, Guid>
 {
+    /// <summary>
+    /// Figures over every published signal of <paramref name="query"/>: confirmations since <paramref name="since"/>, and
+    /// first sightings per UTC day from <paramref name="firstSeenFrom"/>.
+    /// </summary>
+    Task<SignalStats> GetPublishedStatsAsync(SignalQuery query, DateTime since, DateTime firstSeenFrom, int topCategories,
+        CancellationToken cancellationToken = default);
+
     Task<SignalReport?> FindActiveLinkAsync(Guid reportId, CancellationToken cancellationToken = default);
 
     Task<List<LinkedReportFacts>> GetLinkedReportFactsAsync(Guid signalId, CancellationToken cancellationToken = default);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Sinyalio.Constants;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Repositories.Categories;
 using Volo.Abp.Data;
@@ -17,32 +18,32 @@ namespace Sinyalio.Data;
 /// </summary>
 public class CategoryDataSeedContributor : IDataSeedContributor, ITransientDependency
 {
-    public record SeedCategory(string Slug, string Icon, bool IsSensitive, params SeedCategory[] Children);
+    public record SeedCategory(string Slug, string Name, string NameEn, string Icon, bool IsSensitive, params SeedCategory[] Children);
 
     public static readonly IReadOnlyList<SeedCategory> Categories =
     [
-        new("transport", "bus", false,
-            new SeedCategory("public-transport-delay", "clock-alert", false),
-            new SeedCategory("bus-stop", "bus-front", false)),
-        new("roads", "construction", false,
-            new SeedCategory("pothole", "circle-dot", false),
-            new SeedCategory("sidewalk", "footprints", false)),
-        new("lighting", "lamp", false,
-            new SeedCategory("street-light", "lamp-floor", false)),
-        new("internet", "wifi", false,
-            new SeedCategory("internet-outage", "wifi-off", false),
-            new SeedCategory("mobile-coverage", "signal", false)),
-        new("waste", "trash-2", false,
-            new SeedCategory("garbage-collection", "truck", false),
-            new SeedCategory("littering", "trash", false)),
-        new("accessibility", "accessibility", false,
-            new SeedCategory("ramp-elevator", "arrow-up-down", false)),
-        new("noise", "volume-2", true,
-            new SeedCategory("noise-construction", "hammer", true),
-            new SeedCategory("noise-venue", "music", true)),
-        new("water", "droplets", false,
-            new SeedCategory("water-outage", "droplet-off", false),
-            new SeedCategory("sewage", "waves", false)),
+        new("transport", "Ulaşım", "Transport", "bus", false,
+            new SeedCategory("public-transport-delay", "Toplu taşıma gecikmesi", "Public transport delays", "clock-alert", false),
+            new SeedCategory("bus-stop", "Durak sorunu", "Bus stop problems", "bus-front", false)),
+        new("roads", "Yol ve kaldırım", "Roads and pavements", "construction", false,
+            new SeedCategory("pothole", "Yolda çukur", "Potholes", "circle-dot", false),
+            new SeedCategory("sidewalk", "Kaldırım sorunu", "Pavement problems", "footprints", false)),
+        new("lighting", "Aydınlatma", "Lighting", "lamp", false,
+            new SeedCategory("street-light", "Sokak lambası arızası", "Broken street lights", "lamp-floor", false)),
+        new("internet", "İnternet ve telekomünikasyon", "Internet and telecom", "wifi", false,
+            new SeedCategory("internet-outage", "İnternet kesintisi", "Internet outages", "wifi-off", false),
+            new SeedCategory("mobile-coverage", "Mobil şebeke kapsaması", "Mobile coverage", "signal", false)),
+        new("waste", "Temizlik ve atık", "Cleaning and waste", "trash-2", false,
+            new SeedCategory("garbage-collection", "Çöp toplanmaması", "Missed rubbish collection", "truck", false),
+            new SeedCategory("littering", "Çevre kirliliği", "Littering", "trash", false)),
+        new("accessibility", "Erişilebilirlik", "Accessibility", "accessibility", false,
+            new SeedCategory("ramp-elevator", "Rampa ve asansör", "Ramps and lifts", "arrow-up-down", false)),
+        new("noise", "Gürültü", "Noise", "volume-2", true,
+            new SeedCategory("noise-construction", "İnşaat gürültüsü", "Construction noise", "hammer", true),
+            new SeedCategory("noise-venue", "Mekân gürültüsü", "Venue noise", "music", true)),
+        new("water", "Su ve altyapı", "Water and infrastructure", "droplets", false,
+            new SeedCategory("water-outage", "Su kesintisi", "Water outages", "droplet-off", false),
+            new SeedCategory("sewage", "Kanalizasyon ve taşkın", "Sewage and flooding", "waves", false)),
     ];
 
     /// <summary>
@@ -83,11 +84,11 @@ public class CategoryDataSeedContributor : IDataSeedContributor, ITransientDepen
         var sortOrder = 0;
         foreach (var group in Categories)
         {
-            var parent = await EnsureAsync(existing, group, null, sortOrder += 10);
+            var parent = await EnsureAsync(existing, group, null, sortOrder += CategoryConstants.SortOrderStep);
             var childOrder = 0;
             foreach (var child in group.Children)
             {
-                await EnsureAsync(existing, child, parent.Id, childOrder += 10);
+                await EnsureAsync(existing, child, parent.Id, childOrder += CategoryConstants.SortOrderStep);
             }
         }
     }
@@ -103,7 +104,7 @@ public class CategoryDataSeedContributor : IDataSeedContributor, ITransientDepen
             return category;
         }
 
-        category = new Category(_guidGenerator.Create(), seed.Slug, parentId, seed.Icon, sortOrder, seed.IsSensitive);
+        category = new Category(_guidGenerator.Create(), seed.Slug, parentId, seed.Icon, sortOrder, seed.IsSensitive, seed.Name, seed.NameEn);
         if (MatchingRanges.TryGetValue(seed.Slug, out var range))
         {
             category.SetMatching(range.RadiusMeters, range.WindowDays);
