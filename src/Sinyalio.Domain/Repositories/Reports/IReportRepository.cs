@@ -19,6 +19,9 @@ public interface IReportRepository : IRepository<Report, Guid>
     Task<long> CountOwnedAsync(Guid ownerId, ReportStatus? status, CancellationToken cancellationToken = default);
 
     /// <summary>Reports the owner submitted since <paramref name="since"/>, withdrawn ones included.</summary>
+    /// <summary>How many reports, drafts included, each of the given people has; people with none are left out.</summary>
+    Task<Dictionary<Guid, int>> CountByOwnersAsync(IEnumerable<Guid> ownerIds, CancellationToken cancellationToken = default);
+
     Task<int> CountSubmittedSinceAsync(Guid ownerId, DateTime since, CancellationToken cancellationToken = default);
 
     /// <summary>Rejected reports, with their photos, whose last rejection or takedown was before <paramref name="rejectedBefore"/>.</summary>

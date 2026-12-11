@@ -50,6 +50,16 @@ public class EfCoreReportRepository : EfCoreRepository<ISinyalioDbContext, Repor
         return await Owned(await GetQueryableAsync(), ownerId, status).LongCountAsync(GetCancellationToken(cancellationToken));
     }
 
+    public async Task<Dictionary<Guid, int>> CountByOwnersAsync(IEnumerable<Guid> ownerIds, CancellationToken cancellationToken = default)
+    {
+        var ids = ownerIds.Distinct().ToList();
+        return await (await GetQueryableAsync())
+            .Where(r => ids.Contains(r.OwnerId))
+            .GroupBy(r => r.OwnerId)
+            .Select(g => new { OwnerId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.OwnerId, g => g.Count, GetCancellationToken(cancellationToken));
+    }
+
     public async Task<int> CountSubmittedSinceAsync(Guid ownerId, DateTime since, CancellationToken cancellationToken = default)
     {
         return await (await GetQueryableAsync())

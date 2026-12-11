@@ -40,6 +40,19 @@ public class SignalParticipationAppServiceTests : SignalIntegrationTestBase
     }
 
     [Fact]
+    public async Task My_participation_says_whether_one_of_my_reports_is_in_the_signal()
+    {
+        var data = await ArrangeAsync();
+        var owner = NewPerson();
+        var report = await SubmittedAsync(data, owner.Id);
+        await ApproveAsync(report);
+        var signalId = (await SignalOfAsync(report)).Id;
+
+        (await AsUserAsync(owner, () => Participation.GetMineAsync(signalId))).IsReporter.ShouldBeTrue();
+        (await AsUserAsync(NewPerson(), () => Participation.GetMineAsync(signalId))).IsReporter.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Confirming_returns_my_answer_and_updates_the_public_counts()
     {
         var signalId = await PublishedSignalIdAsync();

@@ -6,6 +6,6 @@ public class PlatformPermissionDefinitionProvider : SinyalioPermissionDefinition
 {
     public override void Define(IPermissionDefinitionContext context)
     {
-        AddFeature(context, PlatformPermissions.GroupName, PlatformPermissions.Dashboard);
+        AddFeature(context, PlatformPermissions.GroupName, PlatformPermissions.Dashboard, PlatformPermissions.Users);
     }
 }

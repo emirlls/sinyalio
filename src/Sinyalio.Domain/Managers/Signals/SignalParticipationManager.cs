@@ -14,7 +14,9 @@ namespace Sinyalio.Managers.Signals;
 
 /// <summary>
 /// People taking part in a published signal (spec §5.3): one answer each, which they may change or take back, and
-/// following it. Every answer change is written to the signal's history and recounts it.
+/// following it. Every answer change is written to the signal's history and recounts it. Someone whose own report is
+/// in the signal already counts as affected, so they may only say the problem is resolved: vouching for their own
+/// report would let one person look like two.
 /// </summary>
 public class SignalParticipationManager : DomainService
 {
@@ -51,6 +53,11 @@ public class SignalParticipationManager : DomainService
         if (seen > now + ClockSkew)
         {
             throw new BusinessException(ExceptionCodes.Signal.ObservedInFuture);
+        }
+
+        if (type != ConfirmationType.Resolved && await IsReporterAsync(signal.Id, userId, cancellationToken))
+        {
+            throw new BusinessException(ExceptionCodes.Signal.OwnReportOnlyResolved);
         }
 
         var confirmation = await FindConfirmationAsync(signal.Id, userId, cancellationToken);
@@ -116,6 +123,10 @@ public class SignalParticipationManager : DomainService
             await _calculator.RecalculateAsync(await _signalRepository.GetAsync(signalId, cancellationToken: cancellationToken), cancellationToken);
         }
     }
+
+    /// <summary>Whether one of the person's reports is currently part of the signal.</summary>
+    public async Task<bool> IsReporterAsync(Guid signalId, Guid userId, CancellationToken cancellationToken = default) =>
+        (await _signalRepository.GetLinkedReportFactsAsync(signalId, cancellationToken)).Any(r => r.OwnerId == userId);
 
     private Task<SignalConfirmation?> FindConfirmationAsync(Guid signalId, Guid userId, CancellationToken cancellationToken) =>
         _confirmationRepository.FirstOrDefaultAsync(c => c.SignalId == signalId && c.UserId == userId, cancellationToken);

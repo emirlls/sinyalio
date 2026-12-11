@@ -9,4 +9,7 @@ public static class PlatformPermissions
 
     /// <summary>See the platform dashboard: activity, where problems are and moderation.</summary>
     public const string Dashboard = $"{GroupName}.Dashboard";
+
+    /// <summary>See every user account and everything its owner reported, drafts and exact places included.</summary>
+    public const string Users = $"{GroupName}.Users";
 }

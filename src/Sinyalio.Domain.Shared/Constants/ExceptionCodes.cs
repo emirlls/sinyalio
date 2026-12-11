@@ -61,6 +61,7 @@ public static class ExceptionCodes
         public const string CategoryMismatch = $"{CodePrefix}001";
         public const string NotPublished = $"{CodePrefix}002";
         public const string ObservedInFuture = $"{CodePrefix}003";
+        public const string OwnReportOnlyResolved = $"{CodePrefix}004";
     }
 
     public static class Notification

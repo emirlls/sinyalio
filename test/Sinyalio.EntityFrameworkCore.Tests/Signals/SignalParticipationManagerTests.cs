@@ -40,16 +40,42 @@ public class SignalParticipationManagerTests : SignalIntegrationTestBase
     [Fact]
     public async Task Confirming_again_replaces_the_earlier_answer_and_counts_the_person_once()
     {
+        var (_, _, signal) = await PublishedSignalAsync();
+        var person = Guid.NewGuid();
+
+        await ConfirmAsync(signal, person, ConfirmationType.Experiencing);
+        var supported = await ReloadAsync(signal);
+        (supported.ContributorCount, supported.ConfirmationCount, supported.ResolvedVoteCount).ShouldBe((2, 1, 0));
+
+        await ConfirmAsync(signal, person, ConfirmationType.Resolved);
+        var resolved = await ReloadAsync(signal);
+        (resolved.ContributorCount, resolved.ConfirmationCount, resolved.ResolvedVoteCount).ShouldBe((1, 0, 1));
+        (await CountAsync<SignalConfirmation>(signal.Id)).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(ConfirmationType.Experiencing)]
+    [InlineData(ConfirmationType.Ongoing)]
+    [InlineData(ConfirmationType.NotExperienced)]
+    public async Task A_report_owner_may_not_vouch_for_their_own_signal(ConfirmationType type)
+    {
         var (_, owner, signal) = await PublishedSignalAsync();
 
-        await ConfirmAsync(signal, owner, ConfirmationType.Experiencing);
-        var supported = await ReloadAsync(signal);
-        (supported.ContributorCount, supported.ConfirmationCount, supported.ResolvedVoteCount).ShouldBe((1, 1, 0));
+        var error = await Should.ThrowAsync<BusinessException>(() => ConfirmAsync(signal, owner, type));
+
+        error.Code.ShouldBe(ExceptionCodes.Signal.OwnReportOnlyResolved);
+        (await CountAsync<SignalConfirmation>(signal.Id)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_report_owner_may_say_the_problem_is_resolved()
+    {
+        var (_, owner, signal) = await PublishedSignalAsync();
 
         await ConfirmAsync(signal, owner, ConfirmationType.Resolved);
+
         var resolved = await ReloadAsync(signal);
-        (resolved.ContributorCount, resolved.ConfirmationCount, resolved.ResolvedVoteCount).ShouldBe((0, 0, 1));
-        (await CountAsync<SignalConfirmation>(signal.Id)).ShouldBe(1);
+        (resolved.ContributorCount, resolved.ResolvedVoteCount).ShouldBe((0, 1));
     }
 
     [Fact]
