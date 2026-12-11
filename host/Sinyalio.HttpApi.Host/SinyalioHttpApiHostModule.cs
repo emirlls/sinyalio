@@ -232,20 +232,20 @@ public class SinyalioHttpApiHostModule : AbpModule
         });
     }
 
-    /// <summary>Exact origins only; the client authenticates with a bearer header, so credentials stay disallowed.</summary>
     /// <summary>
     /// Per-user limits on write endpoints (spec §7.4), on top of the daily report limit in the domain. One API instance
-    /// keeps the counters in memory (REFERENCE_MAPPING C2).
+    /// keeps the counters in memory (REFERENCE_MAPPING C2). Per-address limits (sign-in, sign-up, mail, reads) are
+    /// nginx's (deploy/server/nginx/sinyalio.conf).
     /// </summary>
     private static void ConfigureRateLimiting(ServiceConfigurationContext context, IConfiguration configuration)
     {
-        var permitLimit = configuration.GetValue("RateLimiting:ReportWritesPerMinute", 10);
+        var reportWrites = configuration.GetValue("RateLimiting:ReportWritesPerMinute", 10);
+        var participationWrites = configuration.GetValue("RateLimiting:ParticipationWritesPerMinute", 30);
         context.Services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(RateLimitPolicies.ReportWrites, http => RateLimitPartition.GetFixedWindowLimiter(
-                http.User.FindUserId()?.ToString() ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1) }));
+            options.AddPolicy(RateLimitPolicies.ReportWrites, http => PerUser(http, reportWrites));
+            options.AddPolicy(RateLimitPolicies.ParticipationWrites, http => PerUser(http, participationWrites));
             options.OnRejected = (rejected, _) =>
             {
                 if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
@@ -256,8 +256,13 @@ public class SinyalioHttpApiHostModule : AbpModule
                 return ValueTask.CompletedTask;
             };
         });
+
+        static RateLimitPartition<string> PerUser(HttpContext http, int permitLimit) => RateLimitPartition.GetFixedWindowLimiter(
+            http.User.FindUserId()?.ToString() ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1) });
     }
 
+    /// <summary>Exact origins only; the client authenticates with a bearer header, so credentials stay disallowed.</summary>
     private static void ConfigureCors(ServiceConfigurationContext context, IConfiguration configuration)
     {
         context.Services.AddCors(options =>

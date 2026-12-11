@@ -3,8 +3,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Sinyalio.Dtos.Signals;
 using Sinyalio.Permissions.Signals;
+using Sinyalio.RateLimiting;
 using Sinyalio.Services.Signals;
 using Volo.Abp;
 
@@ -28,20 +30,24 @@ public class SignalParticipationController : SinyalioController, ISignalParticip
         => _participationAppService.GetMineAsync(id, cancellationToken);
 
     [HttpPost("confirmations")]
+    [EnableRateLimiting(RateLimitPolicies.ParticipationWrites)]
     [Authorize(SignalPermissions.Participate)]
     public Task<MySignalParticipationDto> ConfirmAsync(Guid id, ConfirmSignalDto input, CancellationToken cancellationToken = default)
         => _participationAppService.ConfirmAsync(id, input, cancellationToken);
 
     [HttpDelete("confirmations/me")]
+    [EnableRateLimiting(RateLimitPolicies.ParticipationWrites)]
     [Authorize(SignalPermissions.Participate)]
     public Task RemoveConfirmationAsync(Guid id, CancellationToken cancellationToken = default)
         => _participationAppService.RemoveConfirmationAsync(id, cancellationToken);
 
     [HttpPost("follow")]
+    [EnableRateLimiting(RateLimitPolicies.ParticipationWrites)]
     public Task FollowAsync(Guid id, CancellationToken cancellationToken = default)
         => _participationAppService.FollowAsync(id, cancellationToken);
 
     [HttpDelete("follow")]
+    [EnableRateLimiting(RateLimitPolicies.ParticipationWrites)]
     public Task UnfollowAsync(Guid id, CancellationToken cancellationToken = default)
         => _participationAppService.UnfollowAsync(id, cancellationToken);
 }

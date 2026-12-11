@@ -3,9 +3,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Sinyalio.Dtos.Signals;
 using Sinyalio.Permissions.Moderation;
 using Sinyalio.Permissions.Signals;
+using Sinyalio.RateLimiting;
 using Sinyalio.Services.Signals;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -48,6 +50,7 @@ public class SignalController : SinyalioController, ISignalAppService
         => _signalAppService.GetReportsAsync(id, input, cancellationToken);
 
     [HttpPost("reports/{reportId:guid}/flag")]
+    [EnableRateLimiting(RateLimitPolicies.ParticipationWrites)]
     [Authorize(SignalPermissions.Default)]
     public Task FlagReportAsync(Guid reportId, FlagReportDto input, CancellationToken cancellationToken = default)
         => _signalAppService.FlagReportAsync(reportId, input, cancellationToken);
