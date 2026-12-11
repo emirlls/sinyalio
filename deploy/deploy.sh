@@ -13,7 +13,8 @@
 # release are named after the commit, with -dirty when there are uncommitted changes.
 # Settings: DEPLOY_HOST (required), DEPLOY_PORT, DEPLOY_USER, DEPLOY_KEY, WEB_DIR (path of the web client checkout,
 # built with npm into dist/). First setup only: DEPLOY_DOMAIN (web host, e.g. sinyalio.example.com.tr) and
-# DEPLOY_API_DOMAIN (API host, default api.<DEPLOY_DOMAIN>). The web build takes the API address from the server.
+# DEPLOY_API_DOMAIN (API host, default api.<DEPLOY_DOMAIN>), and optionally DEPLOY_MAIL_FROM (sender address,
+# default noreply@<DEPLOY_DOMAIN>). The web build takes the API address from the server.
 set -euo pipefail
 
 API_REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -51,7 +52,7 @@ deploy_setup() {
   rm -f "$archive"
   remote "set -e; rm -rf /tmp/sinyalio-deploy; mkdir -p /tmp/sinyalio-deploy
     tar -xzf /tmp/sinyalio-deploy.tar.gz -C /tmp/sinyalio-deploy
-    sudo DOMAIN='${DEPLOY_DOMAIN:-}' API_DOMAIN='${DEPLOY_API_DOMAIN:-}' bash /tmp/sinyalio-deploy/server/app-setup.sh
+    sudo DOMAIN='${DEPLOY_DOMAIN:-}' API_DOMAIN='${DEPLOY_API_DOMAIN:-}' MAIL_FROM_ADDRESS='${DEPLOY_MAIL_FROM:-}' bash /tmp/sinyalio-deploy/server/app-setup.sh
     rm -rf /tmp/sinyalio-deploy /tmp/sinyalio-deploy.tar.gz"
 }
 
