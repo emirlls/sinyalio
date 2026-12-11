@@ -44,7 +44,10 @@ public class SignalAppService : SinyalioAppService, ISignalAppService
 
     public virtual async Task<PagedResultDto<SignalSummaryDto>> GetListAsync(SignalListInput input, CancellationToken cancellationToken = default)
     {
-        var query = new SignalQuery(BoundsOf(input), input.CategoryId, input.Statuses, input.From, input.To);
+        var areaIds = input.AreaId is { } areaId
+            ? await _areaRepository.GetSelfAndDescendantIdsAsync([areaId], cancellationToken)
+            : null;
+        var query = new SignalQuery(BoundsOf(input), input.CategoryId, input.Statuses, input.From, input.To, AreaIds: areaIds);
         var total = await _signalRepository.CountPublishedAsync(query, cancellationToken);
         var signals = await _signalRepository.GetPublishedListAsync(query, input.SkipCount,
             Math.Min(input.MaxResultCount, _options.MaxMapResults), cancellationToken);

@@ -18,6 +18,9 @@ public class SignalListInput
 
     public double? MaxLongitude { get; set; }
 
+    /// <summary>Only signals in this area or any area inside it ("Find your area").</summary>
+    public Guid? AreaId { get; set; }
+
     public Guid? CategoryId { get; set; }
 
     /// <summary>Any of these community statuses; empty means all.</summary>
