@@ -20,6 +20,8 @@ namespace Sinyalio.Reports;
 
 public class ReportManagerTests : SinyalioIntegrationTestBase
 {
+    protected override bool ScreeningHoldsEveryReport => true;
+
     public ReportManagerTests(PostgisFixture database) : base(database)
     {
     }

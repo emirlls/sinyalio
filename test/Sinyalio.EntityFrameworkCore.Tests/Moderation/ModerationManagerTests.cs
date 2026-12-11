@@ -25,6 +25,8 @@ public class ModerationManagerTests : SinyalioIntegrationTestBase
 {
     private static readonly Guid Moderator = Guid.NewGuid();
 
+    protected override bool ScreeningHoldsEveryReport => true;
+
     public ModerationManagerTests(PostgisFixture database) : base(database)
     {
     }

@@ -27,18 +27,29 @@ public class ModerationCase : CreationAuditedAggregateRoot<Guid>
     /// <summary>When the case was decided or cancelled.</summary>
     public DateTime? ResolvedAt { get; private set; }
 
+    /// <summary>Why screening or citizens brought the report to a moderator; none for a report published at once.</summary>
+    public ScreeningFlag Reasons { get; private set; }
+
+    /// <summary>Distinct people who flagged the published report since its last decision.</summary>
+    public int FlagCount { get; private set; }
+
+    public ModerationCasePriority Priority { get; private set; }
+
     protected ModerationCase()
     {
     }
 
-    public ModerationCase(Guid id, Guid reportId)
+    public ModerationCase(Guid id, Guid reportId, ScreeningFlag reasons = ScreeningFlag.None)
         : base(id)
     {
         ReportId = reportId;
         Status = ModerationCaseStatus.Open;
+        Reasons = reasons;
+        Priority = ModerationCasePriority.Normal;
     }
 
-    public void Resolve(ModerationDecision decision, ModerationReason? reason, string? note, Guid moderatorId, DateTime now)
+    /// <param name="moderatorId">Who decided; null when screening published the report.</param>
+    public void Resolve(ModerationDecision decision, ModerationReason? reason, string? note, Guid? moderatorId, DateTime now)
     {
         EnsureOpen();
         Status = ModerationCaseStatus.Resolved;

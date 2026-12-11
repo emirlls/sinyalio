@@ -25,6 +25,8 @@ namespace Sinyalio.Moderation;
 
 public class ModerationAppServiceTests : SinyalioIntegrationTestBase
 {
+    protected override bool ScreeningHoldsEveryReport => true;
+
     public ModerationAppServiceTests(PostgisFixture database) : base(database)
     {
     }

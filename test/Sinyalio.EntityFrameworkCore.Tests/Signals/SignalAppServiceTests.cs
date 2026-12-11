@@ -26,6 +26,8 @@ namespace Sinyalio.Signals;
 
 public class SignalAppServiceTests : SinyalioIntegrationTestBase
 {
+    protected override bool ScreeningHoldsEveryReport => true;
+
     public SignalAppServiceTests(PostgisFixture database) : base(database)
     {
     }

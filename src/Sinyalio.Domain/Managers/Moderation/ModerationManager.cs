@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Sinyalio.Constants;
@@ -8,6 +9,8 @@ using Sinyalio.Enums;
 using Sinyalio.Events.Moderation;
 using Sinyalio.Managers.Reports;
 using Sinyalio.Managers.Signals;
+using Sinyalio.Managers.Signals.Matching;
+using Microsoft.Extensions.Options;
 using Sinyalio.Repositories.Signals;
 using Sinyalio.Repositories.Moderation;
 using Sinyalio.Repositories.Reports;
@@ -32,6 +35,8 @@ public class ModerationManager : DomainService
     private readonly SignalLinkManager _signalLinkManager;
     private readonly ISignalRepository _signalRepository;
     private readonly ILocalEventBus _localEventBus;
+    private readonly SignalMatcher _signalMatcher;
+    private readonly SignalOptions _signalOptions;
 
     public ModerationManager(
         IModerationCaseRepository caseRepository,
@@ -40,7 +45,9 @@ public class ModerationManager : DomainService
         ReportManager reportManager,
         SignalLinkManager signalLinkManager,
         ISignalRepository signalRepository,
-        ILocalEventBus localEventBus)
+        ILocalEventBus localEventBus,
+        SignalMatcher signalMatcher,
+        IOptions<SignalOptions> signalOptions)
     {
         _caseRepository = caseRepository;
         _reportRepository = reportRepository;
@@ -49,6 +56,22 @@ public class ModerationManager : DomainService
         _signalLinkManager = signalLinkManager;
         _signalRepository = signalRepository;
         _localEventBus = localEventBus;
+        _signalMatcher = signalMatcher;
+        _signalOptions = signalOptions.Value;
+    }
+
+    /// <summary>
+    /// Publishes a report screening found nothing against, with no moderator: it joins the best matching signal when
+    /// the match is strong, otherwise it starts a new one. The owner hears the same as after a moderator's approval.
+    /// </summary>
+    public async Task AutoPublishAsync(Report report, CancellationToken cancellationToken = default)
+    {
+        var openCase = await _caseRepository.FindOpenByReportAsync(report.Id, cancellationToken)
+                       ?? throw new BusinessException(ExceptionCodes.Moderation.NotPending);
+        report.Approve();
+        await CloseAsync(report, openCase, ModerationDecision.AutoPublished, null, null, null, ReportEventType.Approved, cancellationToken);
+        var placedIn = await PlaceAutomaticallyAsync(report, cancellationToken);
+        await AnnounceAsync(report, NotificationType.ReportApproved, placedIn);
     }
 
     /// <param name="categoryId">A corrected category; null keeps the owner's.</param>
@@ -96,11 +119,25 @@ public class ModerationManager : DomainService
     }
 
     /// <returns>The signal the report is in now.</returns>
+    private async Task<Guid> PlaceAutomaticallyAsync(Report report, CancellationToken cancellationToken)
+    {
+        var best = (await _signalMatcher.FindAsync(
+            new MatchQuery(report.CategoryId, report.SubCategoryId, report.Location, report.Title), 1, cancellationToken)).FirstOrDefault();
+        if (best is not null && best.Score >= _signalOptions.SuggestedMatchScore)
+        {
+            await _signalLinkManager.LinkAsync(report, best.Signal, SignalLinkType.Automatic, best.Score, null, cancellationToken);
+            return best.Signal.Id;
+        }
+
+        return (await _signalLinkManager.CreateForAsync(report, null, SignalLinkType.Automatic, cancellationToken)).Id;
+    }
+
+    /// <returns>The signal the report is in now.</returns>
     private async Task<Guid> PlaceInSignalAsync(Report report, Guid moderatorId, Guid? signalId, CancellationToken cancellationToken)
     {
         if (signalId is null)
         {
-            return (await _signalLinkManager.CreateForAsync(report, moderatorId, cancellationToken)).Id;
+            return (await _signalLinkManager.CreateForAsync(report, moderatorId, cancellationToken: cancellationToken)).Id;
         }
 
         var signal = await _signalRepository.GetAsync(signalId.Value, cancellationToken: cancellationToken);
@@ -162,7 +199,7 @@ public class ModerationManager : DomainService
     }
 
     private async Task CloseAsync(Report report, ModerationCase openCase, ModerationDecision decision, ModerationReason? reason,
-        string? note, Guid moderatorId, ReportEventType eventType, CancellationToken cancellationToken)
+        string? note, Guid? moderatorId, ReportEventType eventType, CancellationToken cancellationToken)
     {
         var now = Clock.Now;
         openCase.Resolve(decision, reason, note, moderatorId, now);

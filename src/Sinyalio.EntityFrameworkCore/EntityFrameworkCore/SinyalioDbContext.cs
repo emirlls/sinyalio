@@ -24,6 +24,8 @@ public class SinyalioDbContext : AbpDbContext<SinyalioDbContext>, ISinyalioDbCon
 
     public DbSet<ModerationCase> ModerationCases { get; set; } = default!;
 
+    public DbSet<ModerationStanding> ModerationStandings { get; set; } = default!;
+
     public DbSet<Signal> Signals { get; set; } = default!;
 
     public DbSet<SignalReport> SignalReports { get; set; } = default!;

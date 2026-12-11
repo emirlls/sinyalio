@@ -28,6 +28,8 @@ public abstract class SignalIntegrationTestBase : SinyalioIntegrationTestBase
     protected const double DegreesPer100Meters = 0.0009;
     protected static readonly Guid Moderator = Guid.NewGuid();
 
+    protected override bool ScreeningHoldsEveryReport => true;
+
     protected SignalIntegrationTestBase(PostgisFixture database) : base(database)
     {
     }
@@ -51,10 +53,10 @@ public abstract class SignalIntegrationTestBase : SinyalioIntegrationTestBase
 
     /// <summary>A submitted report <paramref name="northMeters"/> north of the test point.</summary>
     protected async Task<Report> SubmittedAsync(Arranged data, Guid? owner = null, double northMeters = 0, Category? category = null,
-        int observedDaysAgo = 1, string title = "Sokak lambası yanmıyor")
+        int observedDaysAgo = 1, string title = "Sokak lambası yanmıyor", string description = "Üç gündür akşamları sokak karanlık.")
     {
         var draft = await WithUnitOfWorkAsync(() => ReportManager.CreateDraftAsync(owner ?? Guid.NewGuid(), new ReportDraftInput(
-            title, "Üç gündür akşamları sokak karanlık.", (category ?? data.Lighting).Id, null,
+            title, description, (category ?? data.Lighting).Id, null,
             DateTime.UtcNow.AddDays(-observedDaysAgo), ReportVisibility.Public,
             data.City.Latitude + northMeters / 100 * DegreesPer100Meters, data.City.Longitude)));
         await WithUnitOfWorkAsync(async () => await ReportManager.SubmitAsync(await Reports.GetAsync(draft.Id)));

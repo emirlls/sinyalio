@@ -27,6 +27,8 @@ public static class DatabaseConstants
 
         public const string ModerationCases = "moderation_cases";
 
+        public const string ModerationStandings = "moderation_standings";
+
         public const string Signals = "signals";
 
         public const string SignalReports = "signal_reports";

@@ -252,15 +252,29 @@ namespace Sinyalio.Migrations
                         .HasColumnType("text")
                         .HasColumnName("extra_properties");
 
+                    b.Property<int>("FlagCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("flag_count");
+
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("note");
 
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("priority");
+
                     b.Property<string>("Reason")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("reason");
+
+                    b.Property<int>("Reasons")
+                        .HasColumnType("integer")
+                        .HasColumnName("reasons");
 
                     b.Property<Guid>("ReportId")
                         .HasColumnType("uuid")
@@ -295,6 +309,42 @@ namespace Sinyalio.Migrations
                         .HasDatabaseName("ix_moderation_cases_status_creation_time");
 
                     b.ToTable("moderation_cases", "sinyalio");
+                });
+
+            modelBuilder.Entity("Sinyalio.Entities.Moderation.ModerationStanding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("extra_properties");
+
+                    b.Property<bool>("OnProbation")
+                        .HasColumnType("boolean")
+                        .HasColumnName("on_probation");
+
+                    b.Property<int>("RemovalCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("removal_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_moderation_standings");
+
+                    b.HasIndex("OnProbation")
+                        .HasDatabaseName("ix_moderation_standings_on_probation")
+                        .HasFilter("on_probation");
+
+                    b.ToTable("moderation_standings", "sinyalio");
                 });
 
             modelBuilder.Entity("Sinyalio.Entities.Notifications.Notification", b =>

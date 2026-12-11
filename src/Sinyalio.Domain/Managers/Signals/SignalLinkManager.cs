@@ -43,13 +43,15 @@ public class SignalLinkManager : DomainService
     }
 
     /// <summary>Starts a new signal from the report, at its public point.</summary>
-    public async Task<Signal> CreateForAsync(Report report, Guid actorId, CancellationToken cancellationToken = default)
+    /// <param name="actorId">Who decided; null when screening published the report.</param>
+    public async Task<Signal> CreateForAsync(Report report, Guid? actorId, SignalLinkType linkType = SignalLinkType.Manual,
+        CancellationToken cancellationToken = default)
     {
         var signal = await _signalRepository.InsertAsync(
             new Signal(GuidGenerator.Create(), report.Title, report.CategoryId, report.PublicLocation, report.AreaId, report.ObservedAt),
             autoSave: true, cancellationToken);
         await RecordAsync(signal.Id, SignalEventType.Created, null, actorId, cancellationToken);
-        await LinkAsync(report, signal, SignalLinkType.Manual, null, actorId, cancellationToken);
+        await LinkAsync(report, signal, linkType, null, actorId, cancellationToken);
         return signal;
     }
 

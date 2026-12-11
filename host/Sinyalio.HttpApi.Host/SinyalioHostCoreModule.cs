@@ -8,6 +8,7 @@ using Sinyalio.Account;
 using Sinyalio.Constants;
 using Sinyalio.Data.Areas;
 using Sinyalio.Emailing;
+using Sinyalio.Managers.Moderation;
 using Sinyalio.Managers.Reports;
 using Sinyalio.Managers.Signals;
 using Sinyalio.EntityFrameworkCore;
@@ -80,6 +81,7 @@ public class SinyalioHostCoreModule : AbpModule
         Configure<AreaSeedOptions>(configuration.GetSection("AreaSeed"));
         Configure<ReportOptions>(configuration.GetSection(ReportOptions.SectionName));
         Configure<SignalOptions>(configuration.GetSection(SignalOptions.SectionName));
+        Configure<ModerationOptions>(configuration.GetSection(ModerationOptions.SectionName));
     }
 
     private static void ConfigureDatabase(ServiceConfigurationContext context)

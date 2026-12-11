@@ -18,6 +18,9 @@ public class ModerationCaseConfiguration : IEntityTypeConfiguration<ModerationCa
         builder.Property(c => c.Decision).HasConversion<string>().HasMaxLength(ReportConstants.EnumMaxLength);
         builder.Property(c => c.Reason).HasConversion<string>().HasMaxLength(ReportConstants.EnumMaxLength);
         builder.Property(c => c.Note).HasMaxLength(ModerationConstants.NoteMaxLength);
+        // Flags combine, so they are stored as their number.
+        builder.Property(c => c.Reasons).IsRequired();
+        builder.Property(c => c.Priority).HasConversion<string>().HasMaxLength(ReportConstants.EnumMaxLength).IsRequired();
 
         // At most one submission of a report waits for a decision at a time.
         builder.HasIndex(c => c.ReportId).IsUnique().HasFilter("status = 'Open'").HasDatabaseName("ix_moderation_cases_open_report_id");
@@ -25,5 +28,16 @@ public class ModerationCaseConfiguration : IEntityTypeConfiguration<ModerationCa
         builder.HasIndex(c => new { c.Status, c.CreationTime });
 
         builder.HasOne<Report>().WithMany().HasForeignKey(c => c.ReportId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class ModerationStandingConfiguration : IEntityTypeConfiguration<ModerationStanding>
+{
+    public void Configure(EntityTypeBuilder<ModerationStanding> builder)
+    {
+        builder.ToTable(SinyalioDbProperties.DbTablePrefix + DatabaseConstants.Tables.ModerationStandings, SinyalioDbProperties.DbSchema);
+        builder.ConfigureByConvention();
+        builder.Property(s => s.Id).ValueGeneratedNever();
+        builder.HasIndex(s => s.OnProbation).HasFilter("on_probation");
     }
 }
