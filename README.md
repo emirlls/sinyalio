@@ -14,11 +14,11 @@ Görüntüler yerel ortamda, Eskişehir için oluşturulmuş örnek verilerle al
 
 | Ana sayfa | Keşfet |
 | --- | --- |
-| ![Ana sayfa](docs/screenshots/home.png) | ![Keşfet haritası](docs/screenshots/explore.png) |
+| ![Ana sayfa](.github/assets/home.png) | ![Keşfet haritası](.github/assets/explore.png) |
 | **Sinyal detayı** | **Moderasyon** |
-| ![Sinyal detayı](docs/screenshots/signal.png) | ![Moderasyon kuyruğu](docs/screenshots/moderation.png) |
+| ![Sinyal detayı](.github/assets/signal.png) | ![Moderasyon kuyruğu](.github/assets/moderation.png) |
 | **Platform paneli** | **Mobil** |
-| ![Platform paneli](docs/screenshots/admin-dashboard.png) | <img src="docs/screenshots/mobile-signal.png" alt="Mobil sinyal detayı" width="280"> |
+| ![Platform paneli](.github/assets/admin-dashboard.png) | <img src=".github/assets/mobile-signal.png" alt="Mobil sinyal detayı" width="280"> |
 
 ## Nasıl çalışır?
 
