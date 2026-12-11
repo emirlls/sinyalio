@@ -18,7 +18,7 @@ namespace Sinyalio.Data;
 /// <summary>
 /// Creates the platform roles and grants their permissions: <c>citizen</c>, the default role every registered user
 /// gets, and <c>moderator</c>, assigned by an administrator. Administration permissions stay with ABP's <c>admin</c>
-/// role (the platform administrator); organization permissions are granted per tenant from the member's role.
+/// role (the platform administrator).
 /// Re-running is safe: existing roles are kept and missing grants are added.
 /// </summary>
 public class PlatformRoleDataSeedContributor : IDataSeedContributor, ITransientDependency
@@ -50,7 +50,7 @@ public class PlatformRoleDataSeedContributor : IDataSeedContributor, ITransientD
     [UnitOfWork]
     public virtual async Task SeedAsync(DataSeedContext context)
     {
-        // Platform users are global (host side); organization tenants get permissions from memberships instead.
+        // Platform users are global (host side); roles are not seeded into tenants.
         if (context.TenantId is not null)
         {
             return;

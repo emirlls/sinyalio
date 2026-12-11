@@ -19,7 +19,6 @@ public class SignalConfiguration : IEntityTypeConfiguration<Signal>
         builder.Property(s => s.Summary).HasMaxLength(SignalConstants.SummaryMaxLength);
         builder.Property(s => s.Center).HasColumnType($"geometry(Point,{AreaConstants.Srid})").IsRequired();
         builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(ReportConstants.EnumMaxLength).IsRequired();
-        builder.Property(s => s.InstitutionStatus).HasConversion<string>().HasMaxLength(ReportConstants.EnumMaxLength).IsRequired();
 
         builder.HasIndex(s => s.Center).HasMethod("gist");
         builder.HasIndex(s => new { s.IsPublished, s.LastObservedAt });

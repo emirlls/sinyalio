@@ -19,8 +19,6 @@ public class SignalSummaryDto : EntityDto<Guid>
 
     public SignalStatus Status { get; set; }
 
-    public InstitutionStatus InstitutionStatus { get; set; }
-
     public int ReportCount { get; set; }
 
     public int ContributorCount { get; set; }

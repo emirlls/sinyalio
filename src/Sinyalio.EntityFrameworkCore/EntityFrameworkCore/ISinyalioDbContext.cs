@@ -1,4 +1,3 @@
-using Sinyalio.Entities.Organizations;
 using Microsoft.EntityFrameworkCore;
 using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
@@ -44,9 +43,5 @@ public interface ISinyalioDbContext : IEfCoreDbContext
     DbSet<SignalFollow> SignalFollows { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<NotificationPreference> NotificationPreferences { get; }
-    DbSet<Organization> Organizations { get; }
-    DbSet<OrganizationMembership> OrganizationMemberships { get; }
-    DbSet<OrganizationAreaScope> OrganizationAreaScopes { get; }
-    DbSet<OrganizationExport> OrganizationExports { get; }
-    DbSet<InstitutionAction> InstitutionActions { get; }
+
 }

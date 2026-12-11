@@ -71,6 +71,24 @@ public class PlatformDashboardTests : SignalIntegrationTestBase
     }
 
     [Fact]
+    public async Task Resolved_votes_are_counted_apart_from_support()
+    {
+        var before = await WeekAsync();
+        var data = await ArrangeAsync();
+        var signal = await SignalOfAsync(await SubmittedAsync(data));
+        var participation = GetRequiredService<ISignalParticipationAppService>();
+        await AsUserAsync(new Security.TestUser(Guid.NewGuid(), "oy1", "Oy", "Bir"), () =>
+            participation.ConfirmAsync(signal.Id, new ConfirmSignalDto { Type = ConfirmationType.Resolved }));
+        await AsUserAsync(new Security.TestUser(Guid.NewGuid(), "oy2", "Oy", "İki"), () =>
+            participation.ConfirmAsync(signal.Id, new ConfirmSignalDto { Type = ConfirmationType.Experiencing }));
+
+        var after = await WeekAsync();
+
+        (after.Community.ResolvedVotes - before.Community.ResolvedVotes).ShouldBe(1);
+        (after.Totals.Confirmations - before.Totals.Confirmations).ShouldBe(2);
+    }
+
+    [Fact]
     public async Task Auto_published_share_is_the_fraction_of_decisions_made_by_screening()
     {
         var before = (await WeekAsync()).Moderation;

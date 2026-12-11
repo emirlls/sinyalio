@@ -56,7 +56,7 @@ public class SinyalioDatabaseMigrator : ITransientDependency
     }
 
     /// <summary>
-    /// The seeded admin has no inbox to confirm an address from; inviting organization owners requires a verified
+    /// The seeded admin has no inbox to confirm an address from; flows that require a verified
     /// e-mail, so a fresh database would otherwise start with an administrator that cannot complete that flow.
     /// </summary>
     private static async Task ConfirmAdminEmailAsync(IServiceProvider services)

@@ -80,10 +80,10 @@ public class PlatformDashboardAppService : SinyalioAppService, IPlatformDashboar
                 MedianDecisionMinutes = Statistics.Median(await _statistics.GetManualDecisionMinutesAsync(from, to, cancellationToken)),
                 OnProbation = await _statistics.CountOnProbationAsync(cancellationToken)
             },
-            Organizations = new OrganizationStatsDto
+            Community = new CommunityStatsDto
             {
-                ActionsRecorded = await _statistics.CountInstitutionActionsAsync(from, to, cancellationToken),
-                MedianHoursToFirstAction = Statistics.Median(await _statistics.GetHoursToFirstActionAsync(from, to, cancellationToken))
+                ResolvedVotes = await _statistics.CountResolvedVotesAsync(from, to, cancellationToken),
+                ResolvedSignals = await _statistics.CountResolvedSignalsAsync(cancellationToken)
             },
             System = new SystemStatusDto { LastBackupAt = ReadBackupStamp() }
         };

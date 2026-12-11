@@ -15,9 +15,7 @@ public static class SinyalioHttpStatusCodes
     private static readonly IReadOnlyDictionary<string, HttpStatusCode> Overrides = new Dictionary<string, HttpStatusCode>
     {
         // Links that existed but can no longer be used.
-        [ExceptionCodes.Account.InvalidEmailConfirmationLink] = HttpStatusCode.Gone,
-        [ExceptionCodes.Organization.MembershipRequired] = HttpStatusCode.Forbidden,
-        [ExceptionCodes.Organization.SignalOutOfScope] = HttpStatusCode.Forbidden
+        [ExceptionCodes.Account.InvalidEmailConfirmationLink] = HttpStatusCode.Gone
     };
 
     public static IEnumerable<(string Code, HttpStatusCode StatusCode)> GetAll()

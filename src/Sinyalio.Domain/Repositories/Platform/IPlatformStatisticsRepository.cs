@@ -50,9 +50,9 @@ public interface IPlatformStatisticsRepository
 
     Task<int> CountOnProbationAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Institution actions recorded by any organization in the period.</summary>
-    Task<int> CountInstitutionActionsAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default);
+    /// <summary>"The problem is gone" votes cast in the period.</summary>
+    Task<int> CountResolvedVotesAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default);
 
-    /// <summary>Hours from a signal's creation to the first institution action on it, for first actions in the period.</summary>
-    Task<List<double>> GetHoursToFirstActionAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default);
+    /// <summary>Published signals the community now sees as resolved or under watch after being resolved.</summary>
+    Task<int> CountResolvedSignalsAsync(CancellationToken cancellationToken = default);
 }

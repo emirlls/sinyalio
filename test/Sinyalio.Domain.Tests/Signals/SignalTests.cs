@@ -32,8 +32,7 @@ public class SignalTests
     {
         var signal = NewSignal();
 
-        (signal.IsPublished, signal.ReportCount, signal.Status, signal.InstitutionStatus)
-            .ShouldBe((false, 0, SignalStatus.Emerging, InstitutionStatus.None));
+        (signal.IsPublished, signal.ReportCount, signal.Status).ShouldBe((false, 0, SignalStatus.Emerging));
     }
 
     [Fact]

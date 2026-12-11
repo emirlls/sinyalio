@@ -67,7 +67,7 @@ namespace Sinyalio;
     typeof(AbpSwashbuckleModule),
     typeof(AbpAccountHttpApiModule),
     typeof(AbpOpenIddictAspNetCoreModule),
-    // Platform administration: users, roles, tenants (organizations) and permission grants,
+    // Platform administration: users, roles, tenants (from the ABP host template; the app uses none) and permission grants,
     // protected by the ABP permissions that only the admin role holds.
     typeof(AbpIdentityApplicationModule),
     typeof(AbpIdentityHttpApiModule),

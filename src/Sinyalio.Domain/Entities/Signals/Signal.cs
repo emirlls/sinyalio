@@ -42,8 +42,6 @@ public class Signal : AuditedAggregateRoot<Guid>
 
     public SignalStatus Status { get; private set; }
 
-    public InstitutionStatus InstitutionStatus { get; private set; }
-
     /// <summary>Shown publicly only while at least one approved report belongs to it.</summary>
     public bool IsPublished { get; private set; }
 
@@ -63,7 +61,6 @@ public class Signal : AuditedAggregateRoot<Guid>
         FirstObservedAt = observedAt;
         LastObservedAt = observedAt;
         Status = SignalStatus.Emerging;
-        InstitutionStatus = InstitutionStatus.None;
     }
 
     /// <summary>
@@ -94,9 +91,6 @@ public class Signal : AuditedAggregateRoot<Guid>
             ChangeStatus(CommunityStatus(options));
         }
     }
-
-    /// <summary>What an institution says it is doing; the explanation lives on its action record.</summary>
-    public void SetInstitutionStatus(InstitutionStatus status) => InstitutionStatus = status;
 
     private SignalStatus CommunityStatus(SignalOptions options)
     {

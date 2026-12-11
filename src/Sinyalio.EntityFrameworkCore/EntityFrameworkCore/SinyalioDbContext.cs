@@ -1,4 +1,3 @@
-using Sinyalio.Entities.Organizations;
 using Microsoft.EntityFrameworkCore;
 using Sinyalio.Entities.Areas;
 using Sinyalio.Entities.Categories;
@@ -40,11 +39,6 @@ public class SinyalioDbContext : AbpDbContext<SinyalioDbContext>, ISinyalioDbCon
     public DbSet<SignalFollow> SignalFollows { get; set; } = default!;
     public DbSet<Notification> Notifications { get; set; } = default!;
     public DbSet<NotificationPreference> NotificationPreferences { get; set; } = default!;
-    public DbSet<Organization> Organizations { get; set; } = default!;
-    public DbSet<OrganizationMembership> OrganizationMemberships { get; set; } = default!;
-    public DbSet<OrganizationAreaScope> OrganizationAreaScopes { get; set; } = default!;
-    public DbSet<OrganizationExport> OrganizationExports { get; set; } = default!;
-    public DbSet<InstitutionAction> InstitutionActions { get; set; } = default!;
 
     public SinyalioDbContext(DbContextOptions<SinyalioDbContext> options)
         : base(options)

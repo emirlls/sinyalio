@@ -1,6 +1,6 @@
 namespace Sinyalio.Enums;
 
-/// <summary>What the community observes about a signal (spec §3.4); kept apart from what an institution says.</summary>
+/// <summary>What the community observes about a signal (spec §3.4).</summary>
 public enum SignalStatus
 {
     /// <summary>New, with fewer independent contributors than the threshold.</summary>

@@ -7,6 +7,6 @@ public static class PlatformPermissions
 {
     public const string GroupName = $"{SinyalioPermissions.Prefix}.Platform";
 
-    /// <summary>See the platform dashboard: activity, moderation and organizations.</summary>
+    /// <summary>See the platform dashboard: activity, where problems are and moderation.</summary>
     public const string Dashboard = $"{GroupName}.Dashboard";
 }

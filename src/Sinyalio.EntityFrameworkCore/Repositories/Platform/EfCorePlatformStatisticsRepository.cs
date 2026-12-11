@@ -6,24 +6,21 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Sinyalio.Enums;
 using Sinyalio.EntityFrameworkCore;
-using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
-using Volo.Abp.MultiTenancy;
 
 namespace Sinyalio.Repositories.Platform;
 
 public class EfCorePlatformStatisticsRepository : IPlatformStatisticsRepository, ITransientDependency
 {
     private static readonly SignalStatus[] OpenStatuses = [SignalStatus.Emerging, SignalStatus.Active, SignalStatus.Stabilizing];
+    private static readonly SignalStatus[] ResolvedStatuses = [SignalStatus.Resolved, SignalStatus.Monitoring];
 
     private readonly IDbContextProvider<ISinyalioDbContext> _dbContextProvider;
-    private readonly IDataFilter _dataFilter;
 
-    public EfCorePlatformStatisticsRepository(IDbContextProvider<ISinyalioDbContext> dbContextProvider, IDataFilter dataFilter)
+    public EfCorePlatformStatisticsRepository(IDbContextProvider<ISinyalioDbContext> dbContextProvider)
     {
         _dbContextProvider = dbContextProvider;
-        _dataFilter = dataFilter;
     }
 
     private Task<ISinyalioDbContext> DbAsync() => _dbContextProvider.GetDbContextAsync();
@@ -185,28 +182,16 @@ public class EfCorePlatformStatisticsRepository : IPlatformStatisticsRepository,
         return await (await DbAsync()).ModerationStandings.CountAsync(s => s.OnProbation, cancellationToken);
     }
 
-    public async Task<int> CountInstitutionActionsAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
+    public async Task<int> CountResolvedVotesAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
     {
-        using (_dataFilter.Disable<IMultiTenant>())
-        {
-            var db = await DbAsync();
-            return await db.InstitutionActions.CountAsync(a => a.CreationTime >= from && a.CreationTime < to, cancellationToken);
-        }
+        var db = await DbAsync();
+        return await db.SignalConfirmations.CountAsync(
+            c => c.Type == ConfirmationType.Resolved && c.CreationTime >= from && c.CreationTime < to, cancellationToken);
     }
 
-    public async Task<List<double>> GetHoursToFirstActionAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
+    public async Task<int> CountResolvedSignalsAsync(CancellationToken cancellationToken = default)
     {
-        using (_dataFilter.Disable<IMultiTenant>())
-        {
-            var db = await DbAsync();
-            var firsts = db.InstitutionActions
-                .GroupBy(a => a.SignalId)
-                .Select(g => new { SignalId = g.Key, First = g.Min(a => a.CreationTime) })
-                .Where(f => f.First >= from && f.First < to);
-            var spans = await firsts
-                .Join(db.Signals, f => f.SignalId, s => s.Id, (f, s) => new { f.First, s.CreationTime })
-                .ToListAsync(cancellationToken);
-            return spans.Select(s => Math.Max(0, (s.First - s.CreationTime).TotalHours)).ToList();
-        }
+        var db = await DbAsync();
+        return await db.Signals.CountAsync(s => s.IsPublished && ResolvedStatuses.Contains(s.Status), cancellationToken);
     }
 }

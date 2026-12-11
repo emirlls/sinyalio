@@ -13,7 +13,6 @@ using Sinyalio.Managers.Signals;
 using Sinyalio.Permissions.Signals;
 using Sinyalio.Repositories.Moderation;
 using Volo.Abp.Users;
-using Sinyalio.Organizations;
 using Sinyalio.Repositories.Areas;
 using Sinyalio.Repositories.Signals;
 using Volo.Abp.Application.Dtos;
@@ -27,16 +26,14 @@ public class SignalAppService : SinyalioAppService, ISignalAppService
     private readonly ISignalRepository _signalRepository;
     private readonly IAreaRepository _areaRepository;
     private readonly SignalOptions _options;
-    private readonly InstitutionUpdateReader _institutionUpdates;
     private readonly IReportFlagRepository _flagRepository;
     private readonly ReportFlagManager _flagManager;
 
     public SignalAppService(ISignalRepository signalRepository, IAreaRepository areaRepository, IOptions<SignalOptions> options,
-        InstitutionUpdateReader institutionUpdates, IReportFlagRepository flagRepository, ReportFlagManager flagManager)
+        IReportFlagRepository flagRepository, ReportFlagManager flagManager)
     {
         _flagRepository = flagRepository;
         _flagManager = flagManager;
-        _institutionUpdates = institutionUpdates;
         _signalRepository = signalRepository;
         _areaRepository = areaRepository;
         _options = options.Value;
@@ -63,7 +60,6 @@ public class SignalAppService : SinyalioAppService, ISignalAppService
         var dto = SignalDtoMapper.Fill(new SignalDto(), signal, paths.GetValueOrDefault(signal.AreaId, ""));
         dto.Summary = signal.Summary;
         dto.LastCalculatedAt = signal.LastCalculatedAt;
-        dto.InstitutionUpdates = await _institutionUpdates.GetAsync(signal.Id, cancellationToken);
         return dto;
     }
 

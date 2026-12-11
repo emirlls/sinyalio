@@ -10,7 +10,6 @@ using Sinyalio.Entities.Reports;
 using Sinyalio.Entities.Signals;
 using Sinyalio.EntityFrameworkCore;
 using Sinyalio.Enums;
-using Sinyalio.Organizations;
 using Volo.Abp.Domain.Repositories.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 
@@ -84,29 +83,6 @@ public class EfCoreSignalRepository : EfCoreRepository<ISinyalioDbContext, Signa
     public async Task<long> CountPublishedAsync(SignalQuery query, CancellationToken cancellationToken = default)
     {
         return await Published(await GetDbContextAsync(), query).LongCountAsync(GetCancellationToken(cancellationToken));
-    }
-
-    public async Task<List<InsightSignal>> GetInsightSignalsAsync(SignalQuery query, CancellationToken cancellationToken = default)
-    {
-        var dbContext = await GetDbContextAsync();
-        var token = GetCancellationToken(cancellationToken);
-        var signals = Published(dbContext, query);
-        var ids = signals.Select(s => s.Id);
-        var rows = await signals
-            .Select(s => new { s.Id, s.CategoryId, s.Status, s.FirstObservedAt })
-            .ToListAsync(token);
-        var owners = await dbContext.SignalReports
-            .Where(l => l.IsActive && ids.Contains(l.SignalId))
-            .Join(dbContext.Reports, l => l.ReportId, r => r.Id, (l, r) => new { l.SignalId, UserId = r.OwnerId })
-            .ToListAsync(token);
-        var confirmers = await dbContext.SignalConfirmations
-            .Where(c => ids.Contains(c.SignalId))
-            .Select(c => new { c.SignalId, c.UserId })
-            .ToListAsync(token);
-        var people = owners.Concat(confirmers).ToLookup(p => p.SignalId, p => p.UserId);
-        return rows
-            .Select(s => new InsightSignal(s.Id, s.CategoryId, s.Status, s.FirstObservedAt, people[s.Id].Distinct().ToList()))
-            .ToList();
     }
 
     public async Task<List<PublicSignalReport>> GetPublicReportsAsync(Guid signalId, int skipCount, int maxResultCount,

@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using NetTopologySuite.Geometries;
 using Sinyalio.Entities.Signals;
 using Sinyalio.Enums;
-using Sinyalio.Organizations;
 using Volo.Abp.Domain.Repositories;
 
 namespace Sinyalio.Repositories.Signals;
@@ -52,9 +51,6 @@ public interface ISignalRepository : IRepository<Signal, Guid>
     Task<List<Signal>> GetPublishedListAsync(SignalQuery query, int skipCount, int maxResultCount, CancellationToken cancellationToken = default);
 
     Task<long> CountPublishedAsync(SignalQuery query, CancellationToken cancellationToken = default);
-
-    /// <summary>Every published signal matching the query, with the people behind it, for aggregate insight.</summary>
-    Task<List<InsightSignal>> GetInsightSignalsAsync(SignalQuery query, CancellationToken cancellationToken = default);
 
     /// <summary>The public reports of a signal, most recently observed first.</summary>
     Task<List<PublicSignalReport>> GetPublicReportsAsync(Guid signalId, int skipCount, int maxResultCount,

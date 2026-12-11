@@ -15,7 +15,6 @@ public static class SignalDtoMapper
         dto.Longitude = signal.Center.X;
         dto.AreaPath = areaPath;
         dto.Status = signal.Status;
-        dto.InstitutionStatus = signal.InstitutionStatus;
         dto.ReportCount = signal.ReportCount;
         dto.ContributorCount = signal.ContributorCount;
         dto.ConfirmationCount = signal.ConfirmationCount;

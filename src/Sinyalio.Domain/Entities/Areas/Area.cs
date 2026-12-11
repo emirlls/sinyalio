@@ -9,7 +9,7 @@ namespace Sinyalio.Entities.Areas;
 
 /// <summary>
 /// An administrative area (city, district, neighbourhood) with its official boundary, imported from OpenStreetMap.
-/// Reports are placed in areas by their location; organizations are given areas to follow.
+/// Reports are placed in areas by their location.
 /// </summary>
 public class Area : AuditedAggregateRoot<Guid>
 {

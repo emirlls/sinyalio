@@ -26,7 +26,7 @@ public class PlatformDashboardDto
 
     public ModerationStatsDto Moderation { get; set; } = new();
 
-    public OrganizationStatsDto Organizations { get; set; } = new();
+    public CommunityStatsDto Community { get; set; } = new();
 
     public SystemStatusDto System { get; set; } = new();
 }
@@ -117,11 +117,14 @@ public class ModerationStatsDto
     public int OnProbation { get; set; }
 }
 
-public class OrganizationStatsDto
+/// <summary>What citizens say about whether problems are gone.</summary>
+public class CommunityStatsDto
 {
-    public int ActionsRecorded { get; set; }
+    /// <summary>"The problem is gone" votes in the period.</summary>
+    public int ResolvedVotes { get; set; }
 
-    public double? MedianHoursToFirstAction { get; set; }
+    /// <summary>Published signals now resolved or watched after resolving.</summary>
+    public int ResolvedSignals { get; set; }
 }
 
 public class SystemStatusDto
