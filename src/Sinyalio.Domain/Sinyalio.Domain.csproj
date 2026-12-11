@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- WithCulture=false: the ".tr" in the name is the language of the list, not a satellite-assembly culture. -->
+    <EmbeddedResource Include="Moderation\Screening\abusive-words.tr.txt" WithCulture="false" LogicalName="Sinyalio.Moderation.Screening.abusive-words.tr.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Sinyalio.Domain.Tests" />
   </ItemGroup>
 
