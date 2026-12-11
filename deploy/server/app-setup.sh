@@ -7,6 +7,8 @@
 #   API_DOMAIN                            API host; defaults to api.$DOMAIN. With a shared domain use a name one
 #                                         level below it (sinyalio-api.example.com.tr) so Cloudflare's free edge
 #                                         certificate (*.example.com.tr) covers it.
+#   MAIL_FROM_ADDRESS                     sender of the platform's mails (first time only); defaults to
+#                                         noreply@$DOMAIN. Must be on the mail provider's verified domain.
 #   /opt/sinyalio/.env                    generated secrets (0600); SMTP settings are filled in by sinyalio-smtp
 #   /opt/sinyalio/compose.yml             deploy/docker-compose.prod.yml
 #   /opt/sinyalio/secrets/openiddict.pfx  token signing/encryption certificate (owned by the API's user)
@@ -59,7 +61,7 @@ POSTGRES_PASSWORD=$(secret)
 OPENIDDICT_CERT_PASSWORD=$(secret)
 ADMIN_EMAIL=admin@$DOMAIN
 ADMIN_PASSWORD=Sn-$(openssl rand -hex 10)-X9
-MAIL_FROM_ADDRESS=noreply@$DOMAIN
+MAIL_FROM_ADDRESS=${MAIL_FROM_ADDRESS:-noreply@$DOMAIN}
 SMTP_HOST=
 SMTP_PORT=587
 SMTP_USERNAME=
