@@ -16,7 +16,6 @@ public class ReportSaveDtoValidator : AbstractValidator<ReportSaveDto>
             .WithMessage($"'{{PropertyName}}' must be {ReportConstants.DescriptionMinLength}–{ReportConstants.DescriptionMaxLength} characters.");
         RuleFor(x => x.CategoryId).NotEmpty();
         RuleFor(x => x.ObservedAt).NotEmpty();
-        RuleFor(x => x.Visibility).IsInEnum();
         RuleFor(x => x.Latitude).InclusiveBetween(-90, 90);
         RuleFor(x => x.Longitude).InclusiveBetween(-180, 180);
     }

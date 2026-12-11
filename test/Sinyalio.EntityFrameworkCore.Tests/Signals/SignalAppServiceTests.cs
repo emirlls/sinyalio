@@ -1,3 +1,6 @@
+using Volo.Abp.EntityFrameworkCore;
+using Sinyalio.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -48,7 +51,10 @@ public class SignalAppServiceTests : SinyalioIntegrationTestBase
         return new Arranged(city, lighting);
     }
 
-    /// <summary>Submitted by a new citizen each time, as independent people would (and clear of the daily limit).</summary>
+    /// <summary>
+    /// Submitted by a new citizen each time, as independent people would (and clear of the daily limit). New reports are
+    /// public; a private one stands for a report made private before that rule, so it is marked in the table.
+    /// </summary>
     private Task<MyReportDto> SubmittedAsync(Arranged data, ReportVisibility visibility = ReportVisibility.Public, double north = 0) =>
         AsUserAsync(new TestUser(Guid.NewGuid(), $"citizen{Guid.NewGuid():N}", "Ayşe", "Yılmaz"), async () =>
         {
@@ -58,12 +64,22 @@ public class SignalAppServiceTests : SinyalioIntegrationTestBase
                 Description = visibility == ReportVisibility.Public ? "Akşamları sokak karanlık." : "Evimin önü, gizli kalsın.",
                 CategoryId = data.Lighting.Id,
                 ObservedAt = DateTime.UtcNow.AddHours(-1),
-                Visibility = visibility,
                 Latitude = data.City.Latitude + north,
                 Longitude = data.City.Longitude
             });
+            if (visibility == ReportVisibility.Private)
+            {
+                await MarkPrivateAsync(draft.Id);
+            }
+
             return await MyReports.SubmitAsync(draft.Id);
         });
+
+    private Task MarkPrivateAsync(Guid reportId) => WithUnitOfWorkAsync(async () =>
+    {
+        var context = await GetRequiredService<IDbContextProvider<SinyalioDbContext>>().GetDbContextAsync();
+        await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE reports SET visibility = 'Private' WHERE id = {reportId}");
+    });
 
     private Task<ModerationReportDto> ApproveAsync(Guid reportId, Guid? signalId = null) =>
         AsUserAsync(TestUsers.Moderator, () => Moderation.ApproveAsync(reportId, new ApproveReportDto { SignalId = signalId }));
@@ -94,7 +110,7 @@ public class SignalAppServiceTests : SinyalioIntegrationTestBase
     }
 
     [Fact]
-    public async Task A_private_report_counts_but_its_text_stays_hidden()
+    public async Task An_earlier_private_report_counts_but_its_text_stays_hidden()
     {
         var data = await ArrangeAsync();
         var open = await ApproveAsync((await SubmittedAsync(data)).Id);

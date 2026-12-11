@@ -43,7 +43,6 @@ public class MyReportAppServiceTests : SinyalioIntegrationTestBase
             CategoryId = lighting.Id,
             SubCategoryId = streetLight.Id,
             ObservedAt = DateTime.UtcNow.AddHours(-3),
-            Visibility = ReportVisibility.Public,
             Latitude = city.Latitude,
             Longitude = city.Longitude
         };

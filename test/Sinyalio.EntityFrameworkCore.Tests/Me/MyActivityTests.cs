@@ -31,7 +31,7 @@ public class MyActivityTests : SignalIntegrationTestBase
         var data = await ArrangeAsync();
         var me = Guid.NewGuid();
         await WithUnitOfWorkAsync(() => ReportManager.CreateDraftAsync(me, new ReportDraftInput("Sokak lambası yanmıyor",
-            "Akşamları karanlık.", data.Lighting.Id, null, DateTime.UtcNow.AddHours(-1), ReportVisibility.Public,
+            "Akşamları karanlık.", data.Lighting.Id, null, DateTime.UtcNow.AddHours(-1), 
             data.City.Latitude, data.City.Longitude)));
         await SubmittedAsync(data, me);
         var published = await SubmittedAsync(data, me);

@@ -50,7 +50,7 @@ public class ModerationManagerTests : SinyalioIntegrationTestBase
 
     private Task<Report> DraftAsync(Arranged data) => WithUnitOfWorkAsync(() => ReportManager.CreateDraftAsync(data.Owner, new ReportDraftInput(
         "Sokak lambası yanmıyor", "Üç gündür akşamları sokak karanlık.", data.Lighting.Id, null, DateTime.UtcNow.AddHours(-2),
-        ReportVisibility.Public, data.City.Latitude, data.City.Longitude)));
+        data.City.Latitude, data.City.Longitude)));
 
     private async Task<Report> SubmittedAsync(Arranged data)
     {

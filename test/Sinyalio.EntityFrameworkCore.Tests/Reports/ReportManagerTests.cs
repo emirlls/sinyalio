@@ -1,12 +1,14 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Sinyalio.Areas;
 using Sinyalio.Constants;
 using Sinyalio.Data;
 using Sinyalio.Entities.Categories;
 using Sinyalio.Entities.Reports;
+using Sinyalio.EntityFrameworkCore;
 using Sinyalio.Enums;
 using Sinyalio.Managers.Reports;
 using Sinyalio.Repositories.Areas;
@@ -14,6 +16,7 @@ using Sinyalio.Repositories.Reports;
 using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.EntityFrameworkCore;
 using Xunit;
 
 namespace Sinyalio.Reports;
@@ -43,10 +46,37 @@ public class ReportManagerTests : SinyalioIntegrationTestBase
     private static ReportDraftInput Input(AreaTestData city, Category category, Guid? subCategoryId = null,
         double? latitude = null, DateTime? observedAt = null) => new(
         "Sokak lambası yanmıyor", "Üç gündür akşamları sokak karanlık.", category.Id, subCategoryId,
-        observedAt ?? DateTime.UtcNow.AddHours(-2), ReportVisibility.Public, latitude ?? city.Latitude, city.Longitude);
+        observedAt ?? DateTime.UtcNow.AddHours(-2), latitude ?? city.Latitude, city.Longitude);
 
     private Task<Report> CreateAsync(Guid ownerId, ReportDraftInput input) =>
         WithUnitOfWorkAsync(() => Manager.CreateDraftAsync(ownerId, input));
+
+    [Fact]
+    public async Task A_new_report_is_public()
+    {
+        var (city, lighting, _, _) = await ArrangeAsync();
+
+        var report = await CreateAsync(Guid.NewGuid(), Input(city, lighting));
+
+        report.Visibility.ShouldBe(ReportVisibility.Public);
+    }
+
+    [Fact]
+    public async Task Editing_a_report_made_private_before_keeps_it_private()
+    {
+        var (city, lighting, _, _) = await ArrangeAsync();
+        var report = await CreateAsync(Guid.NewGuid(), Input(city, lighting));
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var context = await GetRequiredService<IDbContextProvider<SinyalioDbContext>>().GetDbContextAsync();
+            await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE reports SET visibility = 'Private' WHERE id = {report.Id}");
+        });
+
+        await WithUnitOfWorkAsync(async () =>
+            await Manager.UpdateDraftAsync(await Reports.GetAsync(report.Id), Input(city, lighting)));
+
+        (await WithUnitOfWorkAsync(() => Reports.GetAsync(report.Id))).Visibility.ShouldBe(ReportVisibility.Private);
+    }
 
     [Fact]
     public async Task A_draft_is_placed_in_its_neighbourhood_with_a_coarser_public_point()

@@ -49,7 +49,6 @@ public class ModerationAppServiceTests : SinyalioIntegrationTestBase
                 Description = "Üç gündür akşamları sokak karanlık.",
                 CategoryId = lighting.Id,
                 ObservedAt = DateTime.UtcNow.AddHours(-1),
-                Visibility = ReportVisibility.Public,
                 Latitude = city.Latitude,
                 Longitude = city.Longitude
             });

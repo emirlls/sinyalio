@@ -62,7 +62,6 @@ public class PublishFirstTests : SignalIntegrationTestBase
                 Description = "Üç gündür akşamları sokak karanlık.",
                 CategoryId = data.Lighting.Id,
                 ObservedAt = DateTime.UtcNow.AddHours(-1),
-                Visibility = ReportVisibility.Public,
                 Latitude = data.City.Latitude,
                 Longitude = data.City.Longitude
             });

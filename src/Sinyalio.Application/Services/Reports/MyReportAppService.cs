@@ -173,6 +173,6 @@ public class MyReportAppService : SinyalioAppService, IMyReportAppService
     }
 
     private static ReportDraftInput ToInput(ReportSaveDto input) => new(
-        input.Title, input.Description, input.CategoryId, input.SubCategoryId, input.ObservedAt, input.Visibility,
+        input.Title, input.Description, input.CategoryId, input.SubCategoryId, input.ObservedAt,
         input.Latitude, input.Longitude);
 }

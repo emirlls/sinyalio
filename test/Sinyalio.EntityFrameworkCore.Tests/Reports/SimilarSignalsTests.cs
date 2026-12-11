@@ -22,7 +22,7 @@ public class SimilarSignalsTests : SignalIntegrationTestBase
     private async Task<Guid> DraftAsync(Arranged data, Guid owner) =>
         (await WithUnitOfWorkAsync(() => ReportManager.CreateDraftAsync(owner, new Managers.Reports.ReportDraftInput(
             "Sokak lambası yanmıyor", "Akşamları karanlık.", data.Lighting.Id, null, DateTime.UtcNow.AddHours(-2),
-            Enums.ReportVisibility.Public, data.City.Latitude, data.City.Longitude)))).Id;
+            data.City.Latitude, data.City.Longitude)))).Id;
 
     [Fact]
     public async Task A_draft_is_shown_signals_that_look_like_it()

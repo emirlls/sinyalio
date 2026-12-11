@@ -57,7 +57,7 @@ public abstract class SignalIntegrationTestBase : SinyalioIntegrationTestBase
     {
         var draft = await WithUnitOfWorkAsync(() => ReportManager.CreateDraftAsync(owner ?? Guid.NewGuid(), new ReportDraftInput(
             title, description, (category ?? data.Lighting).Id, null,
-            DateTime.UtcNow.AddDays(-observedDaysAgo), ReportVisibility.Public,
+            DateTime.UtcNow.AddDays(-observedDaysAgo), 
             data.City.Latitude + northMeters / 100 * DegreesPer100Meters, data.City.Longitude)));
         await WithUnitOfWorkAsync(async () => await ReportManager.SubmitAsync(await Reports.GetAsync(draft.Id)));
         return draft;

@@ -52,7 +52,7 @@ public class ReportManager : DomainService
 
     public async Task<Report> CreateDraftAsync(Guid ownerId, ReportDraftInput input, CancellationToken cancellationToken = default)
     {
-        var (content, placement) = await PrepareAsync(input, cancellationToken);
+        var (content, placement) = await PrepareAsync(input, ReportVisibility.Public, cancellationToken);
         var report = new Report(GuidGenerator.Create(), ownerId, content, placement);
         await _reportRepository.InsertAsync(report, cancellationToken: cancellationToken);
         await RecordAsync(report, ReportEventType.Created, ownerId, cancellationToken);
@@ -61,7 +61,8 @@ public class ReportManager : DomainService
 
     public async Task UpdateDraftAsync(Report report, ReportDraftInput input, CancellationToken cancellationToken = default)
     {
-        var (content, placement) = await PrepareAsync(input, cancellationToken);
+        // A report made private before reports became public-only stays private: its owner was promised that.
+        var (content, placement) = await PrepareAsync(input, report.Visibility, cancellationToken);
         report.UpdateDraft(content, placement);
         await _reportRepository.UpdateAsync(report, cancellationToken: cancellationToken);
     }
@@ -98,7 +99,8 @@ public class ReportManager : DomainService
         await RecordAsync(report, ReportEventType.Reclassified, moderatorId, cancellationToken);
     }
 
-    private async Task<(ReportContent, ReportPlacement)> PrepareAsync(ReportDraftInput input, CancellationToken cancellationToken)
+    private async Task<(ReportContent, ReportPlacement)> PrepareAsync(ReportDraftInput input, ReportVisibility visibility,
+        CancellationToken cancellationToken)
     {
         var observedAt = Clock.Normalize(input.ObservedAt);
         var now = Clock.Now;
@@ -112,7 +114,7 @@ public class ReportManager : DomainService
         var location = Geometry.CreatePoint(new Coordinate(input.Longitude, input.Latitude));
         var (area, publicLocation) = await PlaceAsync(location, sensitive, cancellationToken);
 
-        var content = new ReportContent(input.Title, input.Description, input.CategoryId, input.SubCategoryId, observedAt, input.Visibility);
+        var content = new ReportContent(input.Title, input.Description, input.CategoryId, input.SubCategoryId, observedAt, visibility);
         return (content, new ReportPlacement(location, publicLocation, area.Id));
     }
 
