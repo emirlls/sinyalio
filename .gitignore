@@ -26,3 +26,8 @@ sinyalio-secrets*
 
 # Executor scratch (plans/ledgers)
 .superpowers/
+
+# Notes, plans and tool settings stay on the developer's machine.
+*.md
+!/README.md
+.claude/
